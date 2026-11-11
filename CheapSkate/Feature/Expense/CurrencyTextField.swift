@@ -13,16 +13,14 @@ struct CurrencyTextField: UIViewRepresentable {
     
     typealias UIViewType = CurrencyUITextField
     
-    let currencyField: CurrencyUITextField
     let value: Binding<Double>
     
     init(value: Binding<Double>) {
         self.value = value
-        currencyField = CurrencyUITextField(value: value)
     }
     
     func makeUIView(context: Context) -> CurrencyUITextField {
-        return currencyField
+        return CurrencyUITextField(value: value)
     }
     
     func updateUIView(_ uiView: CurrencyUITextField, context: Context) {
@@ -31,8 +29,6 @@ struct CurrencyTextField: UIViewRepresentable {
             uiView.tintColor = .systemMint
         }
         
-        if !uiView.isFocused {
-            uiView.becomeFirstResponder()
-        }
+        uiView.focusWhenVisible()
     }
 }

@@ -39,6 +39,44 @@ class CurrencyUITextField: UITextField {
         sendActions(for: .editingChanged)
     }
     
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        focusWhenVisible()
+    }
+    
+    /// Shows the keyboard once the field is on screen. When the field reappears through a navigation
+    /// transition (e.g. popping back from history), UIKit restores it as first responder mid-transition and
+    /// SwiftUI's keyboard avoidance misses that keyboard, leaving the field behind it. So after the
+    /// transition finishes we hand the keyboard back once, which re-announces it to SwiftUI.
+    func focusWhenVisible() {
+        guard window != nil, !isFirstResponder else { return }
+        guard let transitionCoordinator = owningViewController?.transitionCoordinator else {
+            becomeFirstResponder()
+            return
+        }
+        let queued = transitionCoordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self, self.window != nil else { return }
+            if self.isFirstResponder {
+                self.resignFirstResponder()
+            }
+            self.becomeFirstResponder()
+        }
+        if !queued {
+            becomeFirstResponder()
+        }
+    }
+    
+    private var owningViewController: UIViewController? {
+        var responder = next
+        while let current = responder {
+            if let viewController = current as? UIViewController {
+                return viewController
+            }
+            responder = current.next
+        }
+        return nil
+    }
+    
     override func deleteBackward() {
         text = textValue.digits.dropLast().string
         sendActions(for: .editingChanged)
@@ -48,7 +86,6 @@ class CurrencyUITextField: UITextField {
         tintColor = .clear
         font = .systemFont(ofSize: 60, weight: .regular)
         adjustsFontSizeToFitWidth = true
-        becomeFirstResponder()
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
     
