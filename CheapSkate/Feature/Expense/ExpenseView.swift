@@ -94,7 +94,8 @@ struct Expense {
     
     @Dependency(\.mainQueue) var mainQueue
     @Dependency(\.requestManager) var requestManager
-    
+    @Dependency(\.plaid) var plaid
+
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
@@ -102,7 +103,11 @@ struct Expense {
                 return .send(.getExpenses(Date()))
             case .appBecameActive:
                 // The app can sit suspended for days, so refetch to pick up expenses added elsewhere (e.g. Plaid sync).
-                return .send(.getExpenses(Date()))
+                return .merge(
+                    .send(.getExpenses(Date())),
+                    // Best effort: a failed refresh just means waiting for Plaid's next scheduled check.
+                    .run { _ in try? await plaid.refreshTransactions() }
+                )
             case .selectCategory(let category):
                 state.data.category = category
                 return .none

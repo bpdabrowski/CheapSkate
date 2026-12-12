@@ -18,9 +18,16 @@ struct PlaidClient: Sendable {
     var createLinkToken: @Sendable () async throws -> String
     var exchangePublicToken: @Sendable (_ publicToken: String, _ institutionName: String?) async throws -> PlaidSyncResult
     var syncNow: @Sendable () async throws -> PlaidSyncResult
+    /// Asks Plaid to check the user's banks now. New transactions arrive later through the backend's webhook.
+    var refreshTransactions: @Sendable () async throws -> Void
 }
 
 private struct EmptyRequest: Encodable {}
+
+private struct RefreshResponse: Decodable {
+    var refreshed: Int
+    var failed: Int
+}
 
 private struct LinkTokenResponse: Decodable {
     var linkToken: String
@@ -45,6 +52,10 @@ extension PlaidClient: DependencyKey {
             syncNow: {
                 let callable: Callable<EmptyRequest, PlaidSyncResult> = Functions.functions().httpsCallable("syncNow")
                 return try await callable.call(EmptyRequest())
+            },
+            refreshTransactions: {
+                let callable: Callable<EmptyRequest, RefreshResponse> = Functions.functions().httpsCallable("refreshTransactions")
+                _ = try await callable.call(EmptyRequest())
             }
         )
     }
@@ -53,7 +64,8 @@ extension PlaidClient: DependencyKey {
         PlaidClient(
             createLinkToken: { unimplemented("\(Self.self).createLinkToken", placeholder: "") },
             exchangePublicToken: { _, _ in unimplemented("\(Self.self).exchangePublicToken", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
-            syncNow: { unimplemented("\(Self.self).syncNow", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) }
+            syncNow: { unimplemented("\(Self.self).syncNow", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
+            refreshTransactions: { unimplemented("\(Self.self).refreshTransactions") }
         )
     }
 }

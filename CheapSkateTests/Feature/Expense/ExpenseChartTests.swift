@@ -47,10 +47,12 @@ struct ExpenseRefreshTests {
             ExpenseData(id: UUID(), category: .misc, amount: 4.00, date: 1722160922, remoteId: "b"),
             ExpenseData(id: UUID(), category: .food, amount: 6.00, date: 1722160922, remoteId: "a")
         ]
+        let refreshRequested = LockIsolated(false)
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
             $0.requestManager = StubRequestManager(expenses: fetched)
+            $0.plaid.refreshTransactions = { refreshRequested.setValue(true) }
         }
 
         await store.send(.appBecameActive)
@@ -61,6 +63,21 @@ struct ExpenseRefreshTests {
             $0.expenseChart = .init(chartData: sorted)
             $0.expenseSummary = .init(chartData: sorted)
         }
+        await store.finish()
+        #expect(refreshRequested.value)
+    }
+
+    @Test func refreshFailureDoesNotAffectExpenses() async {
+        let store = TestStore(initialState: Expense.State()) {
+            Expense()
+        } withDependencies: {
+            $0.requestManager = StubRequestManager(expenses: [])
+            $0.plaid.refreshTransactions = { throw NSError(domain: "functions", code: 13) }
+        }
+
+        await store.send(.appBecameActive)
+        await store.receive(\.getExpenses)
+        await store.receive(\.handleGetExpenseResult.success)
     }
 }
 
