@@ -77,6 +77,7 @@ struct Expense {
     
     enum Action {
         case onAppear
+        case appBecameActive
         case selectCategory(ExpenseCategory)
         case amountChanged(Double)
         case submitExpense
@@ -98,6 +99,9 @@ struct Expense {
         Reduce { state, action in
             switch action {
             case .onAppear:
+                return .send(.getExpenses(Date()))
+            case .appBecameActive:
+                // The app can sit suspended for days, so refetch to pick up expenses added elsewhere (e.g. Plaid sync).
                 return .send(.getExpenses(Date()))
             case .selectCategory(let category):
                 state.data.category = category
@@ -187,7 +191,8 @@ extension Expense.Destination.State: Equatable {}
 
 struct ExpenseView: View {
     @Bindable var store: StoreOf<Expense>
-    
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -240,6 +245,11 @@ struct ExpenseView: View {
             }
         }.onAppear {
             store.send(.onAppear)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                store.send(.appBecameActive)
+            }
         }
     }
     

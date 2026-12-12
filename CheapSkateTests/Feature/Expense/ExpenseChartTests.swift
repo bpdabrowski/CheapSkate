@@ -40,6 +40,36 @@ struct ExpenseChartTests {
     }
 }
 
+@MainActor
+struct ExpenseRefreshTests {
+    @Test func refetchesWhenAppBecomesActive() async {
+        let fetched = [
+            ExpenseData(id: UUID(), category: .misc, amount: 4.00, date: 1722160922, remoteId: "b"),
+            ExpenseData(id: UUID(), category: .food, amount: 6.00, date: 1722160922, remoteId: "a")
+        ]
+        let store = TestStore(initialState: Expense.State()) {
+            Expense()
+        } withDependencies: {
+            $0.requestManager = StubRequestManager(expenses: fetched)
+        }
+
+        await store.send(.appBecameActive)
+        await store.receive(\.getExpenses)
+        await store.receive(\.handleGetExpenseResult.success) {
+            let sorted = [fetched[1], fetched[0]]
+            $0.chartData = sorted
+            $0.expenseChart = .init(chartData: sorted)
+            $0.expenseSummary = .init(chartData: sorted)
+        }
+    }
+}
+
+private struct StubRequestManager: RequestManagerProtocol {
+    let expenses: [ExpenseData]
+    func perform(_ request: RequestProtocol) async throws -> [ExpenseData] { expenses }
+    func fireAndForget(_ request: RequestProtocol) async throws {}
+}
+
 struct ExpenseCategoryTests {
     private func decode(_ category: String) throws -> ExpenseCategory {
         try JSONDecoder().decode(ExpenseCategory.self, from: Data("\"\(category)\"".utf8))

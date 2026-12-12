@@ -45,10 +45,9 @@ actor APIManager: APIManagerProtocol {
                         childKey: "date"
                     )
                     .getData()
-                
-                guard let json = snapshot.value as? [String: Any] else {
-                    throw NSError()
-                }
+
+                // No expenses yet this month: return an empty list so last month's data doesn't linger on screen.
+                let json = snapshot.value as? [String: Any] ?? [:]
 
                 return try! JSONSerialization.data(withJSONObject: json)
             case .all:
