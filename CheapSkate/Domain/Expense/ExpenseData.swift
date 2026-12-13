@@ -14,6 +14,8 @@ struct ExpenseData: Equatable, Codable {
     var date: TimeInterval = Date().timeIntervalSince1970
     // Firebase key the expense is stored under. Only set on fetched expenses, never written back.
     var remoteId: String? = nil
+    // Written by the Plaid sync; expenses entered in older app builds don't have one.
+    var merchantName: String? = nil
 }
 
 enum ExpenseCategory: String, CaseIterable, Codable {

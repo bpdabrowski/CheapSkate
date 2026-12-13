@@ -8,14 +8,6 @@
 import ComposableArchitecture
 import Foundation
 import SwiftUI
-import ComposableArchitecture
-
-enum ExpenseViewState {
-    case idle
-    case submitInProgress
-    case submitSuccessful
-    case submitError
-}
 
 @Reducer
 struct Expense {
@@ -24,25 +16,30 @@ struct Expense {
         case expenseHistory(ExpenseHistory)
         case bankLink(BankLink)
     }
-    
+
     @ObservableState
     struct State: Equatable {
-        var data: ExpenseData = ExpenseData()
-        var viewState: ExpenseViewState = .idle
         var chartData: [ExpenseData] = []
         var expenseChart: ExpenseChart.State = .init(chartData: [])
         var expenseSummary: ExpenseSummary.State = .init()
         @Presents var destination: Destination.State?
+
+        /// The month's expenses for the home screen's list, newest first.
+        var recentExpenses: [ExpenseData] {
+            chartData.sorted { $0.date > $1.date }
+        }
+
+        /// Keeps the chart and summary in step with the expenses.
+        mutating func setExpenses(_ expenses: [ExpenseData]) {
+            chartData = expenses.sorted(by: { $0.category.rawValue < $1.category.rawValue })
+            expenseChart = .init(chartData: chartData)
+            expenseSummary = .init(chartData: chartData)
+        }
     }
-    
+
     enum Action {
         case onAppear
         case appBecameActive
-        case selectCategory(ExpenseCategory)
-        case amountChanged(Double)
-        case submitExpense
-        case handleSubmitResult(TaskResult<Void>)
-        case resetState
         case observeExpenses
         case expensesUpdated([ExpenseData])
         case logoutButtonTapped
@@ -80,37 +77,6 @@ struct Expense {
                     // Best effort: a failed refresh just means waiting for Plaid's next scheduled check.
                     .run { _ in try? await plaid.refreshTransactions() }
                 )
-            case .selectCategory(let category):
-                state.data.category = category
-                return .none
-            case .amountChanged(let amount):
-                state.data.amount = amount
-                return .none
-            case .submitExpense:
-                state.data.date = Date().timeIntervalSince1970
-                state.viewState = .submitInProgress
-                return .run { [data = state.data] send in
-                    await send(.handleSubmitResult(
-                        TaskResult {
-                            try await requestManager.fireAndForget(ExpenseRequest.save(data))
-                        }
-                    )
-                )
-            }
-            case .handleSubmitResult(let result):
-                switch result {
-                case .success:
-                    state.viewState = .submitSuccessful
-                case .failure:
-                    state.viewState = .submitError
-                }
-                return .none
-            case .resetState:
-                state.data.category = .food
-                state.data.amount = 0.00
-                state.viewState = .idle
-                // The expenses listener already picked up the saved expense.
-                return .none
             case .observeExpenses:
                 return .run { send in
                     for try await expenses in requestManager.observe(ExpenseRequest.getByMonth()) {
@@ -121,9 +87,7 @@ struct Expense {
                 }
                 .cancellable(id: CancelID.expenses, cancelInFlight: true)
             case .expensesUpdated(let expenses):
-                state.chartData = expenses.sorted(by: { $0.category.rawValue < $1.category.rawValue })
-                state.expenseChart = .init(chartData: state.chartData)
-                state.expenseSummary = .init(chartData: state.chartData)
+                state.setExpenses(expenses)
                 return updateWidget(state.chartData)
             case .logoutButtonTapped:
                 return .merge(
@@ -137,18 +101,15 @@ struct Expense {
             case .expenseChart:
                 return .none
             case let .destination(.presented(.expenseHistory(.delegate(.expenseDeleted(expense))))):
-                state.chartData.removeAll { $0.remoteId == expense.remoteId }
-                state.expenseChart = .init(chartData: state.chartData)
-                state.expenseSummary = .init(chartData: state.chartData)
+                state.setExpenses(state.chartData.filter { $0.remoteId != expense.remoteId })
                 return updateWidget(state.chartData)
             case let .destination(.presented(.expenseHistory(.delegate(.expenseUpdated(expense))))):
                 guard let index = state.chartData.firstIndex(where: { $0.remoteId == expense.remoteId }) else {
                     return .none
                 }
-                state.chartData[index] = expense
-                state.chartData.sort(by: { $0.category.rawValue < $1.category.rawValue })
-                state.expenseChart = .init(chartData: state.chartData)
-                state.expenseSummary = .init(chartData: state.chartData)
+                var expenses = state.chartData
+                expenses[index] = expense
+                state.setExpenses(expenses)
                 return updateWidget(state.chartData)
             case .connectBankButtonTapped:
                 state.destination = .bankLink(BankLink.State())
@@ -194,21 +155,9 @@ struct ExpenseView: View {
                     ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
                         .padding()
                     
+                    ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
+                    ExpenseCardCarousel(expenses: store.recentExpenses)
                     Spacer()
-                    VStack {
-                        ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
-                        CategoryPicker(selected: store.data.category) { category in
-                            store.send(.selectCategory(category))
-                        }
-                        HStack {
-                            CurrencyTextField(value: $store.data.amount.sending(\.amountChanged))
-                            .frame(maxHeight: 50)
-                            .truncationMode(.tail)
-                            
-                            submitButton(store: store)
-                        }
-                        .padding()
-                    }
                 }
             }
             .navigationDestination(item: $store.scope(state: \.destination?.expenseHistory, action: \.destination.expenseHistory)) { store in
@@ -226,57 +175,84 @@ struct ExpenseView: View {
             }
         }
     }
-    
-    
-    private func submitButton(store: StoreOf<Expense>) -> some View {
-        Button(action: {
-            store.send(.submitExpense)
-        }, label: {
-            switch store.viewState {
-            case .idle:
-                Image(systemName: "arrow.up")
-                    .foregroundColor(.white)
-            case .submitSuccessful:
-                Image(systemName: "checkmark.circle")
-                    .foregroundColor(.white)
-                    .task {
-                        try? await Task.sleep(nanoseconds: 1_000_000_000)
-                        store.send(.resetState)
-                    }
-            case .submitInProgress:
-                ProgressView()
-                    .tint(.white)
-            case .submitError:
-                Image(systemName: "xmark.circle")
-                    .foregroundColor(.white)
-                    .task {
-                        try? await Task.sleep(nanoseconds: 1_000_000_000)
-                        store.send(.resetState)
-                    }
+}
+
+/// The month's expenses as a sideways-scrolling row of cards.
+struct ExpenseCardCarousel: View {
+    let expenses: [ExpenseData]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 12) {
+                ForEach(expenses, id: \.id) { expense in
+                    ExpenseCard(expense: expense)
+                }
             }
-        })
-        .padding()
-        .background(submitButtonColor)
-        .disabled(store.viewState != .idle)
-        .clipShape(Capsule())
+            .padding(.horizontal, 20)
+            // Room for the cards' shadows, which the scroll view would otherwise clip.
+            .padding(.vertical, 10)
+        }
+        // A horizontal scroll view otherwise fills the height it's offered and centers the cards in it.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-extension ExpenseView {
-    var submitButtonColor: Color {
-        var color = Color.mint
-        
-        switch store.viewState {
-        case .idle,
-            .submitSuccessful:
-            break
-        case .submitInProgress:
-            color = .gray
-        case .submitError:
-            color = .red
+/// Styled like the chart card: the amount stands out, with the merchant above it and the day below.
+struct ExpenseCard: View {
+    let expense: ExpenseData
+
+    private var date: Date {
+        Date(timeIntervalSince1970: expense.date)
+    }
+
+    private var title: String {
+        expense.merchantName ?? expense.category.rawValue.capitalized
+    }
+
+    /// "Today", "Yesterday", or a date like "Sat, Dec 13". Plaid gives no time of day, so none is shown.
+    private var dayText: String {
+        if Calendar.current.isDateInToday(date) {
+            return "Today"
         }
-        
-        return color
+        if Calendar.current.isDateInYesterday(date) {
+            return "Yesterday"
+        }
+        return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Circle()
+                .foregroundColor(expense.category.color)
+                .frame(width: 32, height: 32)
+                .overlay {
+                    Image(systemName: expense.category.symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+            Spacer(minLength: 12)
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(.gray)
+                .lineLimit(2)
+            Text(expense.amount.currency)
+                .font(.title.bold())
+                .foregroundColor(.black)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(dayText)
+                .font(.caption)
+                .foregroundColor(.gray)
+        }
+        .padding(16)
+        .frame(width: 160, height: 170, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .foregroundColor(.white)
+                .shadow(color: Color(.lightGray), radius: 5, y: 5)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(expense.amount.currency), \(dayText)")
     }
 }
 

@@ -69,7 +69,7 @@ final class RequestManager: RequestManagerProtocol {
     private func decodeExpenses(_ data: Data) throws -> [ExpenseData] {
         let decoded: [String: ExpenseData] = try parser.parse(data: data)
         return decoded.map { key, value in
-            ExpenseData(category: value.category, amount: value.amount, date: value.date, remoteId: key)
+            ExpenseData(category: value.category, amount: value.amount, date: value.date, remoteId: key, merchantName: value.merchantName)
         }
     }
 }

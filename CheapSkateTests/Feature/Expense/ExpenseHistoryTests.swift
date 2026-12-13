@@ -110,6 +110,17 @@ struct ExpenseHistoryTests {
     }
 }
 
+/// The home screen's carousel of this month's expenses.
+struct HomeExpenseListTests {
+    @Test func listShowsNewestFirst() {
+        let older = ExpenseData(id: UUID(), category: .food, amount: 1.00, date: 100, remoteId: "older")
+        let newer = ExpenseData(id: UUID(), category: .misc, amount: 2.00, date: 200, remoteId: "newer")
+        var state = Expense.State()
+        state.setExpenses([older, newer])
+        #expect(state.recentExpenses == [newer, older])
+    }
+}
+
 private actor SpyRequestManager: RequestManagerProtocol {
     var paths: [String] = []
     

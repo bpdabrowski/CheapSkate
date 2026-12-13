@@ -249,3 +249,24 @@ struct ExpenseCategoryTests {
         #expect(throws: DecodingError.self) { try decode("travel") }
     }
 }
+
+struct ExpenseDataDecodingTests {
+    @Test func decodesPlaidSyncedExpenseWithMerchant() throws {
+        // Shaped like the records the Plaid sync writes to users/<uid>/expenses.
+        let json = """
+        {"plaid_abc": {"id": "6F9619FF-8B86-4D01-B42D-00CF4FC964FF", "amount": 54.2, "category": "groceries",
+                       "date": 1765627200, "source": "plaid", "merchantName": "Trader Joe's", "plaidTransactionId": "abc"}}
+        """
+        let decoded: [String: ExpenseData] = try DataParser().parse(data: Data(json.utf8))
+        #expect(decoded["plaid_abc"]?.merchantName == "Trader Joe's")
+        #expect(decoded["plaid_abc"]?.amount == 54.2)
+    }
+
+    @Test func decodesExpenseWithoutMerchant() throws {
+        let json = """
+        {"-Nabc": {"amount": 6, "category": "food", "date": 1722160922}}
+        """
+        let decoded: [String: ExpenseData] = try DataParser().parse(data: Data(json.utf8))
+        #expect(decoded["-Nabc"]?.merchantName == nil)
+    }
+}

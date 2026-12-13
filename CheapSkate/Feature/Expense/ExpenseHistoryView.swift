@@ -95,7 +95,11 @@ struct ExpenseHistoryView: View {
                     Text(formatKey(key))
                         .font(.title)
                         .padding(.leading, 20)
-                    expenseList(value.sorted(by: { $0.date > $1.date }))
+                    ExpenseCapsuleList(
+                        expenses: value.sorted(by: { $0.date > $1.date }),
+                        onEdit: { store.send(.editButtonTapped($0)) },
+                        onDelete: { store.send(.deleteExpense($0)) }
+                    )
                     HistoricalExpenseSummaryView(
                         store: Store(
                             initialState: ExpenseSummary.State(chartData: value),
@@ -109,16 +113,26 @@ struct ExpenseHistoryView: View {
             
             Spacer(minLength: 10)
         }
+        .onAppear {
+            store.send(.onAppear)
+        }
         .sheet(item: $store.scope(state: \.editExpense, action: \.editExpense)) { store in
             EditExpenseView(store: store)
                 .presentationDetents([.medium])
         }
     }
-    
-    private func expenseList(_ data: [ExpenseData]) -> some View {
+}
+
+/// A sideways-scrolling row of expenses, each a capsule with its day and amount; long-press one to edit or delete it.
+struct ExpenseCapsuleList: View {
+    let expenses: [ExpenseData]
+    let onEdit: (ExpenseData) -> Void
+    let onDelete: (ExpenseData) -> Void
+
+    var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 5) {
-                ForEach(data, id: \.id) { series in
+                ForEach(expenses, id: \.id) { series in
                     ZStack {
                         Capsule()
                             .frame(width: 115, height: 35)
@@ -152,20 +166,16 @@ struct ExpenseHistoryView: View {
                     .contentShape(.contextMenuPreview, Capsule())
                     .contextMenu {
                         Button("Edit", systemImage: "pencil") {
-                            store.send(.editButtonTapped(series))
+                            onEdit(series)
                         }
                         Button("Delete", systemImage: "trash", role: .destructive) {
-                            store.send(.deleteExpense(series))
+                            onDelete(series)
                         }
                     }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
-            
-        }
-        .onAppear {
-            store.send(.onAppear)
         }
     }
 }
