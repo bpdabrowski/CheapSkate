@@ -34,4 +34,21 @@ extension Date {
         components.second = -1
         return Calendar.current.date(byAdding: components, to: startOfMonth)!
     }
+
+    /// This date's month up to the end of `now`'s day, or the whole month if it's already over.
+    func monthSoFar(asOf now: Date) -> ClosedRange<Date> {
+        guard Calendar.current.isDate(self, equalTo: now, toGranularity: .month) else {
+            return startOfMonth...endOfMonth
+        }
+        let endOfToday = Calendar.current.date(byAdding: DateComponents(day: 1, second: -1), to: Calendar.current.startOfDay(for: now))!
+        return startOfMonth...endOfToday
+    }
+}
+
+extension ClosedRange where Bound == Date {
+    /// How many calendar days the range touches.
+    var dayCount: Int {
+        let calendar = Calendar.current
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: lowerBound), to: calendar.startOfDay(for: upperBound)).day! + 1
+    }
 }

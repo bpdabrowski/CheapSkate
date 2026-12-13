@@ -23,9 +23,73 @@ struct ExpenseChartTests {
         ExpenseChart()
     }
 
-    @Test func xAxisDomain() {
+    @Test func xAxisDomain_PastMonth() {
         let date = Date(timeIntervalSince1970: 1722160922)
-        #expect(date.startOfMonth...date.endOfMonth == store.state.xAxisDomain)
+        let domain = withDependencies { $0.date.now = date.addingTimeInterval(60 * 86_400) } operation: {
+            store.state.xAxisDomain
+        }
+        #expect(date.startOfMonth...date.endOfMonth == domain)
+    }
+
+    @Test func xAxisDomain_CurrentMonthEndsToday() {
+        // July 28, 2024 is the last expense; on that day the chart stops at the 28th.
+        let now = Date(timeIntervalSince1970: 1722160922)
+        let domain = withDependencies { $0.date.now = now } operation: {
+            store.state.xAxisDomain
+        }
+        #expect(domain.lowerBound == now.startOfMonth)
+        #expect(domain.upperBound.day == now.day)
+        #expect(domain.upperBound > now)
+        #expect(domain.dayCount == now.day)
+    }
+
+    @Test func dailyAverageCountsDaysWithoutSpending() {
+        let now = Date(timeIntervalSince1970: 1722160922)
+        let average = withDependencies { $0.date.now = now } operation: {
+            store.state.dailyAverage
+        }
+        let julyTotal = 6.00 + 2.00 + 3.00 + 4.00 + 4.00 + 4.00
+        #expect(average == julyTotal / Double(now.day))
+    }
+
+    @Test func yAxisTopRoundsUpBiggestDay() {
+        #expect(store.state.yAxisTop == 10)
+
+        let day = 1733227200.0  // December 3, 2024
+        let bigDay = ExpenseChart.State(chartData: [
+            ExpenseData(id: UUID(), category: .misc, amount: 800.00, date: day),
+            ExpenseData(id: UUID(), category: .food, amount: 105.71, date: day)
+        ])
+        #expect(bigDay.yAxisTop == 1_000)
+        #expect(bigDay.chartData.yAxisValues == [0, 500, 1_000])
+        #expect(ExpenseChart.State(chartData: []).yAxisTop == 100)
+    }
+
+    @Test func yAxisStaysAt500WhenNoDayPasses500() {
+        let day = 1733227200.0  // December 3, 2024
+        let expenses = [
+            ExpenseData(id: UUID(), category: .misc, amount: 300.00, date: day),
+            ExpenseData(id: UUID(), category: .food, amount: 200.00, date: day)
+        ]
+        #expect(expenses.yAxisValues == [0, 250, 500])
+    }
+
+    @Test func headerDate() {
+        // July 13, 2024, while July is the current month.
+        let header = withDependencies { $0.date.now = Date(timeIntervalSince1970: 1720872000) } operation: {
+            store.state.headerDate
+        }
+        #expect(header == "July 13th")
+
+        let pastMonth = withDependencies { $0.date.now = Date(timeIntervalSince1970: 1733227200) } operation: {
+            store.state.headerDate
+        }
+        #expect(pastMonth == "July 31st")
+    }
+
+    @Test func totalOnDay() {
+        let day = Date(timeIntervalSince1970: 1719828122)
+        #expect(store.state.chartData.total(onDayOf: day) == 4.00)
     }
     
     @Test func totalForCategory_Empty() {
@@ -33,10 +97,14 @@ struct ExpenseChartTests {
             ExpenseChart()
         }
         
-        #expect(store.state.total(for: .food) == "Food - $0.00")
-        #expect(store.state.total(for: .groceries) == "Groceries - $0.00")
-        #expect(store.state.total(for: .transportation) == "Transportation - $0.00")
-        #expect(store.state.total(for: .misc) == "Misc - $0.00")
+        for category in ExpenseCategory.allCases {
+            #expect(store.state.total(for: category) == 0)
+        }
+    }
+
+    @Test func totalForCategory() {
+        #expect(store.state.total(for: .misc) == 12.00)
+        #expect(store.state.total(for: .food) == 6.00)
     }
 }
 

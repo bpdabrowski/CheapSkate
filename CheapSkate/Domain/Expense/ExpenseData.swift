@@ -45,4 +45,17 @@ enum ExpenseCategory: String, CaseIterable, Codable {
             return .purple
         }
     }
+
+    var symbol: String {
+        switch self {
+        case .food:
+            return "fork.knife"
+        case .groceries:
+            return "cart.fill"
+        case .transportation:
+            return "car.fill"
+        case .misc:
+            return "tag.fill"
+        }
+    }
 }

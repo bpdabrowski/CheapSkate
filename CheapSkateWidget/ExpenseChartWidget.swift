@@ -27,15 +27,18 @@ struct ExpenseProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ExpenseEntry>) -> Void) {
         let now = Date.now
+        let expenses = Self.expenses(inMonthOf: now)
         let nextMonth = now.endOfMonth.addingTimeInterval(1)
-        // The app reloads the widget whenever expenses change, so the only scheduled change is the new month's empty chart.
-        completion(Timeline(
-            entries: [
-                ExpenseEntry(date: now, expenses: Self.expenses(inMonthOf: now)),
-                ExpenseEntry(date: nextMonth, expenses: [])
-            ],
-            policy: .never
-        ))
+        // The app reloads the widget whenever expenses change, so the scheduled changes are only the chart growing
+        // by a day each midnight, then the new month's empty chart, which asks for a fresh timeline for that month.
+        var entries = [ExpenseEntry(date: now, expenses: expenses)]
+        var midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
+        while midnight < nextMonth {
+            entries.append(ExpenseEntry(date: midnight, expenses: expenses))
+            midnight = Calendar.current.date(byAdding: .day, value: 1, to: midnight)!
+        }
+        entries.append(ExpenseEntry(date: nextMonth, expenses: []))
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 
     private static func expenses(inMonthOf date: Date) -> [ExpenseData] {
@@ -116,6 +119,15 @@ struct ExpenseChartWidgetView: View {
             .compositingGroup()
     }
 
+    /// Grows a day each midnight, matching the app's chart.
+    private var chartDays: ClosedRange<Date> {
+        entry.date.monthSoFar(asOf: entry.date)
+    }
+
+    private var dailyAverage: Double {
+        entry.expenses.dailyAverage(over: chartDays)
+    }
+
     private var chartView: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -134,8 +146,23 @@ struct ExpenseChartWidgetView: View {
                     )
                     .foregroundStyle(series.category.color)
                 }
+
+                if dailyAverage > 0 {
+                    RuleMark(y: .value("Daily Average", dailyAverage))
+                        .foregroundStyle(.gray)
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .annotation(position: .top, alignment: .leading, spacing: 1) {
+                            Text("avg")
+                                .font(.system(size: 9))
+                                .foregroundColor(.gray)
+                        }
+                }
             }
-            .chartXScale(domain: entry.date.startOfMonth...entry.date.endOfMonth)
+            .chartXScale(domain: chartDays)
+            .chartYScale(domain: 0...entry.expenses.yAxisTop)
+            .chartYAxis {
+                AxisMarks(values: entry.expenses.yAxisValues)
+            }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .day)) { value in
                     if let date = value.as(Date.self), date.day % 7 == 0 || date.day == 1 {
@@ -167,10 +194,21 @@ struct ExpenseChartWidgetView: View {
 
     private func chartKey(category: ExpenseCategory) -> some View {
         let total = entry.expenses.filter { $0.category == category }.sum
+        let icon = Image(systemName: category.symbol)
+            .font(.system(size: 7, weight: .semibold))
         return HStack(spacing: 4) {
             Circle()
                 .foregroundColor(category.color)
-                .frame(width: 8, height: 8)
+                .frame(width: 14, height: 14)
+                .overlay {
+                    if renderingMode == .fullColor {
+                        icon.foregroundColor(.white)
+                    } else {
+                        // Tinted modes draw the circle and icon in the same color, so cut the icon out instead.
+                        icon.blendMode(.destinationOut)
+                    }
+                }
+                .compositingGroup()
             Text(total.currency)
                 .foregroundColor(.gray)
                 .font(.system(size: 12))
@@ -194,23 +232,8 @@ struct ExpenseChartWidget: Widget {
     }
 }
 
-private extension ExpenseCategory {
-    var symbol: String {
-        switch self {
-        case .food:
-            return "fork.knife"
-        case .groceries:
-            return "cart.fill"
-        case .transportation:
-            return "car.fill"
-        case .misc:
-            return "tag.fill"
-        }
-    }
-}
-
 private extension Array where Element == ExpenseData {
-    /// A few expenses spread across the current month, for the widget gallery and placeholder.
+    /// A few expenses spread across the current month so far, for the widget gallery and placeholder.
     static var sample: [ExpenseData] {
         let start = Date.now.startOfMonth
         func expense(_ category: ExpenseCategory, _ amount: Double, day: Int) -> ExpenseData {
@@ -220,7 +243,7 @@ private extension Array where Element == ExpenseData {
             expense(.food, 18, day: 1), expense(.groceries, 54, day: 2), expense(.transportation, 40, day: 4),
             expense(.food, 12, day: 6), expense(.misc, 25, day: 9), expense(.groceries, 38, day: 11),
             expense(.food, 22, day: 13), expense(.transportation, 35, day: 16), expense(.misc, 15, day: 18)
-        ]
+        ].filter { $0.date <= Date.now.timeIntervalSince1970 }
     }
 }
 
