@@ -17,46 +17,6 @@ enum ExpenseViewState {
     case submitError
 }
 
-struct ExpenseData: Equatable, Codable {
-    var id: UUID? = UUID()
-    var category: ExpenseCategory = .food
-    var amount: Double = 0.00
-    var date: TimeInterval = Date().timeIntervalSince1970
-    // Firebase key the expense is stored under. Only set on fetched expenses, never written back.
-    var remoteId: String? = nil
-}
-
-enum ExpenseCategory: String, CaseIterable, Codable {
-    case food
-    case groceries
-    case misc
-    case transportation
-
-    // Expenses saved before the rename, or by older app builds, store "gas".
-    init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        guard let category = rawValue == "gas" ? .transportation : ExpenseCategory(rawValue: rawValue) else {
-            throw DecodingError.dataCorrupted(
-                .init(codingPath: decoder.codingPath, debugDescription: "Unknown expense category \(rawValue)")
-            )
-        }
-        self = category
-    }
-
-    var color: Color {
-        switch self {
-        case .food:
-            return .blue
-        case .transportation:
-            return .green
-        case .groceries:
-            return .orange
-        case .misc:
-            return .purple
-        }
-    }
-}
-
 @Reducer
 struct Expense {
     @Reducer
@@ -96,8 +56,13 @@ struct Expense {
     @Dependency(\.requestManager) var requestManager
     @Dependency(\.plaid) var plaid
     @Dependency(\.push) var push
+    @Dependency(\.widget) var widget
 
     private enum CancelID { case expenses }
+
+    private func updateWidget(_ chartData: [ExpenseData]) -> Effect<Action> {
+        .run { _ in widget.update(chartData) }
+    }
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -159,11 +124,12 @@ struct Expense {
                 state.chartData = expenses.sorted(by: { $0.category.rawValue < $1.category.rawValue })
                 state.expenseChart = .init(chartData: state.chartData)
                 state.expenseSummary = .init(chartData: state.chartData)
-                return .none
+                return updateWidget(state.chartData)
             case .logoutButtonTapped:
                 return .merge(
                     .cancel(id: CancelID.expenses),
-                    .run { _ in await push.unregister() }
+                    .run { _ in await push.unregister() },
+                    .run { _ in widget.clear() }
                 )
             case .expenseChart(.delegate(.viewHistory)):
                 state.destination = .expenseHistory(.init(chartData: state.chartData))
@@ -174,7 +140,7 @@ struct Expense {
                 state.chartData.removeAll { $0.remoteId == expense.remoteId }
                 state.expenseChart = .init(chartData: state.chartData)
                 state.expenseSummary = .init(chartData: state.chartData)
-                return .none
+                return updateWidget(state.chartData)
             case let .destination(.presented(.expenseHistory(.delegate(.expenseUpdated(expense))))):
                 guard let index = state.chartData.firstIndex(where: { $0.remoteId == expense.remoteId }) else {
                     return .none
@@ -183,7 +149,7 @@ struct Expense {
                 state.chartData.sort(by: { $0.category.rawValue < $1.category.rawValue })
                 state.expenseChart = .init(chartData: state.chartData)
                 state.expenseSummary = .init(chartData: state.chartData)
-                return .none
+                return updateWidget(state.chartData)
             case .connectBankButtonTapped:
                 state.destination = .bankLink(BankLink.State())
                 return .none

@@ -54,6 +54,7 @@ struct ExpenseRefreshTests {
         } withDependencies: {
             $0.requestManager = StubRequestManager(updates: [[misc, food]])
             $0.plaid.refreshTransactions = { refreshRequested.setValue(true) }
+            $0.widget.update = { _ in }
         }
 
         await store.send(.appBecameActive)
@@ -69,12 +70,14 @@ struct ExpenseRefreshTests {
 
     @Test func showsServerChangesWhileOpen() async {
         let registeredForPush = LockIsolated(false)
+        let widgetUpdates = LockIsolated<[[ExpenseData]]>([])
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
             // A Plaid sync writes a new expense after the screen first loads.
             $0.requestManager = StubRequestManager(updates: [[food], [food, misc]])
             $0.push.register = { registeredForPush.setValue(true) }
+            $0.widget.update = { expenses in widgetUpdates.withValue { $0.append(expenses) } }
         }
 
         await store.send(.onAppear)
@@ -91,17 +94,21 @@ struct ExpenseRefreshTests {
         }
         await store.finish()
         #expect(registeredForPush.value)
+        #expect(widgetUpdates.value == [[food], [food, misc]])
     }
 
     @Test func logoutStopsObservingAndPushes() async {
         let stopped = LockIsolated(false)
         let unregisteredFromPush = LockIsolated(false)
+        let widgetCleared = LockIsolated(false)
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
             $0.requestManager = StubRequestManager(updates: [[food]], staysOpen: true, onStop: { stopped.setValue(true) })
             $0.push.register = {}
             $0.push.unregister = { unregisteredFromPush.setValue(true) }
+            $0.widget.update = { _ in }
+            $0.widget.clear = { widgetCleared.setValue(true) }
         }
 
         await store.send(.onAppear)
@@ -115,6 +122,7 @@ struct ExpenseRefreshTests {
         await store.finish()
         #expect(stopped.value)
         #expect(unregisteredFromPush.value)
+        #expect(widgetCleared.value)
     }
 
     @Test func refreshFailureDoesNotAffectExpenses() async {
@@ -123,6 +131,7 @@ struct ExpenseRefreshTests {
         } withDependencies: {
             $0.requestManager = StubRequestManager(updates: [[]])
             $0.plaid.refreshTransactions = { throw NSError(domain: "functions", code: 13) }
+            $0.widget.update = { _ in }
         }
 
         await store.send(.appBecameActive)

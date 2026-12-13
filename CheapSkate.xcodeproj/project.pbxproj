@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -45,7 +45,6 @@
 		F21265DB2C5F07430039DBE9 /* ExpenseChartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21265DA2C5F07430039DBE9 /* ExpenseChartTests.swift */; };
 		F219739B2962AB5D00EB8C62 /* ExpenseChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F219739A2962AB5D00EB8C62 /* ExpenseChartView.swift */; };
 		F2203399296E854700027B5F /* ExpenseHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2203398296E854700027B5F /* ExpenseHistoryView.swift */; };
-		F2A1C0DE0000000000000004 /* EditExpenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000005 /* EditExpenseView.swift */; };
 		F2276ABC2D4FF67500886823 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = F2276ABB2D4FF67500886823 /* GoogleService-Info.plist */; };
 		F231DC8A2CCD9C5C000482DA /* SignUpFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F231DC892CCD9C58000482DA /* SignUpFlow.swift */; };
 		F26C1E742CB3463D00C08E16 /* FullWidthButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26C1E732CB3463800C08E16 /* FullWidthButtonStyle.swift */; };
@@ -72,6 +71,19 @@
 		F284F856295D653600EB7E7C /* APIHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F284F855295D653600EB7E7C /* APIHelpers.swift */; };
 		F2872ACC2D0E4A650022730D /* CategoryCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2872ACB2D0E4A610022730D /* CategoryCell.swift */; };
 		F2872ACE2D0F8E7A0022730D /* BudgetStyleViewModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2872ACD2D0F8E760022730D /* BudgetStyleViewModifier.swift */; };
+		F2A00BE530CE6005007C6538 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F2A00BE430CE6005007C6538 /* WidgetKit.framework */; };
+		F2A00BE730CE6005007C6538 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F2A00BE630CE6005007C6538 /* SwiftUI.framework */; };
+		F2A00BF230CE6007007C6538 /* CheapSkateWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F2A00BE230CE6005007C6538 /* CheapSkateWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F2A1C0DE0000000000000001 /* IssueReportingTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000002 /* IssueReportingTestSupport */; };
+		F2A1C0DE0000000000000004 /* EditExpenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000005 /* EditExpenseView.swift */; };
+		F2A1C0DE0000000000000012 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000011 /* LinkKit */; };
+		F2A1C0DE0000000000000014 /* PlaidClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000013 /* PlaidClient.swift */; };
+		F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000016 /* BankLinkView.swift */; };
+		F2A1C0DE000000000000001A /* BankLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000019 /* BankLinkTests.swift */; };
+		F2A1C0DE000000000000001D /* PushClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000001C /* PushClient.swift */; };
+		F2A1C0DE0000000000000021 /* ExpenseData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000020 /* ExpenseData.swift */; };
+		F2A1C0DE0000000000000023 /* ExpenseSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000022 /* ExpenseSnapshot.swift */; };
+		F2A1C0DE0000000000000025 /* WidgetClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000024 /* WidgetClient.swift */; };
 		F2C67CD42D04F47E00CA6E8D /* BudgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C67CD32D04F47E00CA6E8D /* BudgetView.swift */; };
 		F2C67CD62D04F69100CA6E8D /* CategoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C67CD52D04F68E00CA6E8D /* CategoryView.swift */; };
 		F2C67CD82D05006500CA6E8D /* SummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C67CD72D05006300CA6E8D /* SummaryView.swift */; };
@@ -84,12 +96,11 @@
 		F2F8592129983BD8004F4F96 /* Token.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F8592029983BD8004F4F96 /* Token.swift */; };
 		F2F8592329983C12004F4F96 /* Auth+Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F8592229983C12004F4F96 /* Auth+Keychain.swift */; };
 		F2F8592529983ED2004F4F96 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F8592429983ED2004F4F96 /* LoginView.swift */; };
-		F2A1C0DE0000000000000001 /* IssueReportingTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000002 /* IssueReportingTestSupport */; };
-		F2A1C0DE0000000000000014 /* PlaidClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000013 /* PlaidClient.swift */; };
-		F2A1C0DE000000000000001D /* PushClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000001C /* PushClient.swift */; };
-		F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000016 /* BankLinkView.swift */; };
-		F2A1C0DE000000000000001A /* BankLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000019 /* BankLinkTests.swift */; };
-		F2A1C0DE0000000000000012 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000011 /* LinkKit */; };
+		F2A1C0DE0000000000000027 /* ExpenseData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000020 /* ExpenseData.swift */; };
+		F2A1C0DE0000000000000028 /* ExpenseSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000022 /* ExpenseSnapshot.swift */; };
+		F2A1C0DE0000000000000029 /* CurrencyFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F284F7B32C856C43002DD619 /* CurrencyFormatter.swift */; };
+		F2A1C0DE000000000000002A /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F284F7AF2C856AC6002DD619 /* Date+Extensions.swift */; };
+		F2A1C0DE000000000000002B /* Array+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F284F7AD2C856AA8002DD619 /* Array+Extensions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -100,7 +111,28 @@
 			remoteGlobalIDString = F284F838295D5EC500EB7E7C;
 			remoteInfo = CheapSkate;
 		};
+		F2A00BF030CE6007007C6538 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F284F831295D5EC500EB7E7C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F2A00BE130CE6005007C6538;
+			remoteInfo = CheapSkateWidgetExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F2A00BF330CE6007007C6538 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F2A00BF230CE6007007C6538 /* CheapSkateWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		891C2C942C3089C000A1F99E /* FirebaseAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuth.swift; sourceTree = "<group>"; };
@@ -113,7 +145,6 @@
 		F21265DA2C5F07430039DBE9 /* ExpenseChartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseChartTests.swift; sourceTree = "<group>"; };
 		F219739A2962AB5D00EB8C62 /* ExpenseChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseChartView.swift; sourceTree = "<group>"; };
 		F2203398296E854700027B5F /* ExpenseHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseHistoryView.swift; sourceTree = "<group>"; };
-		F2A1C0DE0000000000000005 /* EditExpenseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditExpenseView.swift; sourceTree = "<group>"; };
 		F2276ABB2D4FF67500886823 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F231DC892CCD9C58000482DA /* SignUpFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignUpFlow.swift; sourceTree = "<group>"; };
 		F26C1E732CB3463800C08E16 /* FullWidthButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullWidthButtonStyle.swift; sourceTree = "<group>"; };
@@ -140,6 +171,19 @@
 		F284F855295D653600EB7E7C /* APIHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIHelpers.swift; sourceTree = "<group>"; };
 		F2872ACB2D0E4A610022730D /* CategoryCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryCell.swift; sourceTree = "<group>"; };
 		F2872ACD2D0F8E760022730D /* BudgetStyleViewModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetStyleViewModifier.swift; sourceTree = "<group>"; };
+		F2A00BE230CE6005007C6538 /* CheapSkateWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CheapSkateWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F2A00BE430CE6005007C6538 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		F2A00BE630CE6005007C6538 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		F2A00BF830CE60AB007C6538 /* CheapSkateWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheapSkateWidgetExtension.entitlements; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000005 /* EditExpenseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditExpenseView.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000013 /* PlaidClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidClient.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000016 /* BankLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkView.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000019 /* BankLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkTests.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000001C /* PushClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushClient.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000001F /* CheapSkate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheapSkate.entitlements; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000020 /* ExpenseData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseData.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000022 /* ExpenseSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseSnapshot.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000024 /* WidgetClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetClient.swift; sourceTree = "<group>"; };
 		F2C67CD32D04F47E00CA6E8D /* BudgetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetView.swift; sourceTree = "<group>"; };
 		F2C67CD52D04F68E00CA6E8D /* CategoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryView.swift; sourceTree = "<group>"; };
 		F2C67CD72D05006300CA6E8D /* SummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryView.swift; sourceTree = "<group>"; };
@@ -152,12 +196,21 @@
 		F2F8592029983BD8004F4F96 /* Token.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Token.swift; sourceTree = "<group>"; };
 		F2F8592229983C12004F4F96 /* Auth+Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auth+Keychain.swift"; sourceTree = "<group>"; };
 		F2F8592429983ED2004F4F96 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
-		F2A1C0DE0000000000000013 /* PlaidClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidClient.swift; sourceTree = "<group>"; };
-		F2A1C0DE000000000000001C /* PushClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushClient.swift; sourceTree = "<group>"; };
-		F2A1C0DE000000000000001F /* CheapSkate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheapSkate.entitlements; sourceTree = "<group>"; };
-		F2A1C0DE0000000000000016 /* BankLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkView.swift; sourceTree = "<group>"; };
-		F2A1C0DE0000000000000019 /* BankLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F2A00BF630CE6007007C6538 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = F2A00BE130CE6005007C6538 /* CheapSkateWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		F2A00BE830CE6005007C6538 /* CheapSkateWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (F2A00BF630CE6007007C6538 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = CheapSkateWidget; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		F27CE0DC2C445DA0007B4C1E /* Frameworks */ = {
@@ -206,6 +259,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F2A00BDF30CE6005007C6538 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F2A00BE730CE6005007C6538 /* SwiftUI.framework in Frameworks */,
+				F2A00BE530CE6005007C6538 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -236,6 +298,7 @@
 				F21973A1296ABB0900EB8C62 /* Expense */,
 				F2A1C0DE0000000000000015 /* Plaid */,
 				F2A1C0DE000000000000001E /* Push */,
+				F2A1C0DE0000000000000026 /* Widget */,
 				F284F855295D653600EB7E7C /* APIHelpers.swift */,
 			);
 			path = Domain;
@@ -264,6 +327,7 @@
 		F21973A1296ABB0900EB8C62 /* Expense */ = {
 			isa = PBXGroup;
 			children = (
+				F2A1C0DE0000000000000020 /* ExpenseData.swift */,
 				8923C8FC2B6F7F950076CC7C /* ExpenseRequest.swift */,
 			);
 			path = Expense;
@@ -336,8 +400,11 @@
 		F284F830295D5EC500EB7E7C = {
 			isa = PBXGroup;
 			children = (
+				F2A00BF830CE60AB007C6538 /* CheapSkateWidgetExtension.entitlements */,
 				F284F83B295D5EC500EB7E7C /* CheapSkate */,
 				F27CE0E02C445DA0007B4C1E /* CheapSkateTests */,
+				F2A00BE830CE6005007C6538 /* CheapSkateWidget */,
+				F2A00BE330CE6005007C6538 /* Frameworks */,
 				F284F83A295D5EC500EB7E7C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -347,6 +414,7 @@
 			children = (
 				F284F839295D5EC500EB7E7C /* CheapSkate.app */,
 				F27CE0DF2C445DA0007B4C1E /* CheapSkateTests.xctest */,
+				F2A00BE230CE6005007C6538 /* CheapSkateWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -372,6 +440,56 @@
 				F284F843295D5EC700EB7E7C /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		F2A00BE330CE6005007C6538 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F2A00BE430CE6005007C6538 /* WidgetKit.framework */,
+				F2A00BE630CE6005007C6538 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE0000000000000015 /* Plaid */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000013 /* PlaidClient.swift */,
+			);
+			path = Plaid;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE0000000000000018 /* BankLink */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000016 /* BankLinkView.swift */,
+			);
+			path = BankLink;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE000000000000001B /* BankLink */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000019 /* BankLinkTests.swift */,
+			);
+			path = BankLink;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE000000000000001E /* Push */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE000000000000001C /* PushClient.swift */,
+			);
+			path = Push;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE0000000000000026 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000022 /* ExpenseSnapshot.swift */,
+				F2A1C0DE0000000000000024 /* WidgetClient.swift */,
+			);
+			path = Widget;
 			sourceTree = "<group>";
 		};
 		F2D3C13D2C9BB94B00114BBB /* Design */ = {
@@ -413,38 +531,6 @@
 			path = Auth;
 			sourceTree = "<group>";
 		};
-		F2A1C0DE0000000000000015 /* Plaid */ = {
-			isa = PBXGroup;
-			children = (
-				F2A1C0DE0000000000000013 /* PlaidClient.swift */,
-			);
-			path = Plaid;
-			sourceTree = "<group>";
-		};
-		F2A1C0DE000000000000001E /* Push */ = {
-			isa = PBXGroup;
-			children = (
-				F2A1C0DE000000000000001C /* PushClient.swift */,
-			);
-			path = Push;
-			sourceTree = "<group>";
-		};
-		F2A1C0DE0000000000000018 /* BankLink */ = {
-			isa = PBXGroup;
-			children = (
-				F2A1C0DE0000000000000016 /* BankLinkView.swift */,
-			);
-			path = BankLink;
-			sourceTree = "<group>";
-		};
-		F2A1C0DE000000000000001B /* BankLink */ = {
-			isa = PBXGroup;
-			children = (
-				F2A1C0DE0000000000000019 /* BankLinkTests.swift */,
-			);
-			path = BankLink;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -476,10 +562,12 @@
 				F284F835295D5EC500EB7E7C /* Sources */,
 				F284F836295D5EC500EB7E7C /* Frameworks */,
 				F284F837295D5EC500EB7E7C /* Resources */,
+				F2A00BF330CE6007007C6538 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F2A00BF130CE6007007C6538 /* PBXTargetDependency */,
 			);
 			name = CheapSkate;
 			packageProductDependencies = (
@@ -519,6 +607,28 @@
 			productReference = F284F839295D5EC500EB7E7C /* CheapSkate.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F2A00BE130CE6005007C6538 /* CheapSkateWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F2A00BF730CE6007007C6538 /* Build configuration list for PBXNativeTarget "CheapSkateWidgetExtension" */;
+			buildPhases = (
+				F2A00BDE30CE6005007C6538 /* Sources */,
+				F2A00BDF30CE6005007C6538 /* Frameworks */,
+				F2A00BE030CE6005007C6538 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F2A00BE830CE6005007C6538 /* CheapSkateWidget */,
+			);
+			name = CheapSkateWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = CheapSkateWidgetExtension;
+			productReference = F2A00BE230CE6005007C6538 /* CheapSkateWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -526,7 +636,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1540;
+				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 1610;
 				TargetAttributes = {
 					F27CE0DE2C445DA0007B4C1E = {
@@ -535,6 +645,9 @@
 					};
 					F284F838295D5EC500EB7E7C = {
 						CreatedOnToolsVersion = 14.1;
+					};
+					F2A00BE130CE6005007C6538 = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -559,6 +672,7 @@
 			targets = (
 				F284F838295D5EC500EB7E7C /* CheapSkate */,
 				F27CE0DE2C445DA0007B4C1E /* CheapSkateTests */,
+				F2A00BE130CE6005007C6538 /* CheapSkateWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -578,6 +692,13 @@
 				F284F844295D5EC700EB7E7C /* Preview Assets.xcassets in Resources */,
 				F284F841295D5EC700EB7E7C /* Assets.xcassets in Resources */,
 				F2276ABC2D4FF67500886823 /* GoogleService-Info.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F2A00BE030CE6005007C6538 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -632,6 +753,9 @@
 				F284F83D295D5EC500EB7E7C /* CheapSkateApp.swift in Sources */,
 				F2A1C0DE0000000000000014 /* PlaidClient.swift in Sources */,
 				F2A1C0DE000000000000001D /* PushClient.swift in Sources */,
+				F2A1C0DE0000000000000021 /* ExpenseData.swift in Sources */,
+				F2A1C0DE0000000000000023 /* ExpenseSnapshot.swift in Sources */,
+				F2A1C0DE0000000000000025 /* WidgetClient.swift in Sources */,
 				F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */,
 				F284F856295D653600EB7E7C /* APIHelpers.swift in Sources */,
 				F26C1E742CB3463D00C08E16 /* FullWidthButtonStyle.swift in Sources */,
@@ -646,6 +770,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F2A00BDE30CE6005007C6538 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F2A1C0DE0000000000000027 /* ExpenseData.swift in Sources */,
+				F2A1C0DE0000000000000028 /* ExpenseSnapshot.swift in Sources */,
+				F2A1C0DE0000000000000029 /* CurrencyFormatter.swift in Sources */,
+				F2A1C0DE000000000000002A /* Date+Extensions.swift in Sources */,
+				F2A1C0DE000000000000002B /* Array+Extensions.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -653,6 +789,11 @@
 			isa = PBXTargetDependency;
 			target = F284F838295D5EC500EB7E7C /* CheapSkate */;
 			targetProxy = F27CE0E32C445DA0007B4C1E /* PBXContainerItemProxy */;
+		};
+		F2A00BF130CE6007007C6538 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F2A00BE130CE6005007C6538 /* CheapSkateWidgetExtension */;
+			targetProxy = F2A00BF030CE6007007C6538 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -668,7 +809,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkateTests;
@@ -692,7 +833,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkateTests;
@@ -755,7 +896,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -811,7 +952,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -834,8 +975,8 @@
 				DEVELOPMENT_TEAM = 2T6B5WZ44S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CheapSkate uses the camera when your bank asks you to verify your identity.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -849,6 +990,7 @@
 				OTHER_SWIFT_FLAGS = "-enable-upcoming-feature InferSendableFromCaptures";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkate;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
@@ -868,8 +1010,8 @@
 				DEVELOPMENT_TEAM = 2T6B5WZ44S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CheapSkate uses the camera when your bank asks you to verify your identity.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -883,8 +1025,82 @@
 				OTHER_SWIFT_FLAGS = "-enable-upcoming-feature InferSendableFromCaptures";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkate;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F2A00BF430CE6007007C6538 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = CheapSkateWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2T6B5WZ44S;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CheapSkateWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CheapSkateWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkate.CheapSkateWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F2A00BF530CE6007007C6538 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = CheapSkateWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2T6B5WZ44S;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CheapSkateWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CheapSkateWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bdabrowski.CheapSkate.CheapSkateWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -916,6 +1132,15 @@
 			buildConfigurations = (
 				F284F848295D5EC700EB7E7C /* Debug */,
 				F284F849295D5EC700EB7E7C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F2A00BF730CE6007007C6538 /* Build configuration list for PBXNativeTarget "CheapSkateWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2A00BF430CE6007007C6538 /* Debug */,
+				F2A00BF530CE6007007C6538 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
