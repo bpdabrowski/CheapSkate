@@ -57,7 +57,8 @@ struct ExpenseChart {
 
 struct ExpenseChartView: View {
     let store: StoreOf<ExpenseChart>
-    @State private var selectedDay: Date?
+    /// Cleared automatically when the finger lifts, or when the page's scroll view takes the touch.
+    @GestureState private var selectedDay: Date?
 
     var body: some View {
         VStack {
@@ -121,17 +122,18 @@ struct ExpenseChartView: View {
             }
             .chartOverlay { proxy in
                 GeometryReader { geometry in
-                    // Takes touches on the chart, so they pick a day instead of opening history.
+                    // Hold briefly, then drag to pick a day, like Stocks; a quick swipe scrolls the page instead.
                     Rectangle()
                         .fill(.clear)
                         .contentShape(Rectangle())
                         .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .onChanged { value in
-                                    selectedDay = day(at: value.location, proxy: proxy, geometry: geometry)
-                                }
-                                .onEnded { _ in
-                                    selectedDay = nil
+                            LongPressGesture(minimumDuration: 0.2)
+                                .sequenced(before: DragGesture(minimumDistance: 0))
+                                .updating($selectedDay) { value, selectedDay, _ in
+                                    guard case .second(true, let drag?) = value else {
+                                        return
+                                    }
+                                    selectedDay = day(at: drag.location, proxy: proxy, geometry: geometry)
                                 }
                         )
                 }

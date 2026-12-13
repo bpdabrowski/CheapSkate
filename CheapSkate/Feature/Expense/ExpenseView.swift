@@ -29,6 +29,31 @@ struct Expense {
             chartData.sorted { $0.date > $1.date }
         }
 
+        /// The five merchants with the most spending this month, biggest first.
+        var topMerchants: [MerchantTotal] {
+            Dictionary(grouping: chartData) { $0.merchantName ?? $0.category.rawValue.capitalized }
+                .map { name, expenses in
+                    MerchantTotal(
+                        name: name,
+                        // A merchant's biggest expense decides its icon, e.g. a market that's mostly groceries.
+                        category: expenses.max { $0.amount < $1.amount }!.category,
+                        total: expenses.sum,
+                        count: expenses.count,
+                        lastDate: Date(timeIntervalSince1970: expenses.map(\.date).max()!)
+                    )
+                }
+                // Ties broken by name so the order doesn't shuffle between updates.
+                .sorted { ($0.total, $1.name) > ($1.total, $0.name) }
+                .prefix(5)
+                .map { $0 }
+        }
+
+        /// How much of the month's spending the top merchants make up, from 0 to 1.
+        var topMerchantsShare: Double {
+            let total = chartData.sum
+            return total > 0 ? topMerchants.map(\.total).reduce(0, +) / total : 0
+        }
+
         /// Keeps the chart and summary in step with the expenses.
         mutating func setExpenses(_ expenses: [ExpenseData]) {
             chartData = expenses.sorted(by: { $0.category.rawValue < $1.category.rawValue })
@@ -152,12 +177,21 @@ struct ExpenseView: View {
                     .padding(.bottom, 10)
                     .padding(.horizontal, 20)
 
-                    ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
-                        .padding()
-                    
-                    ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
-                    ExpenseCardCarousel(expenses: store.recentExpenses)
-                    Spacer()
+                    // The top bar stays put while everything below it scrolls.
+                    ScrollView {
+                        VStack(alignment: .center, spacing: 4.0) {
+                            ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
+                                .padding()
+
+                            ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
+                            ExpenseCardCarousel(expenses: store.recentExpenses)
+
+                            if !store.topMerchants.isEmpty {
+                                TopMerchantsCard(merchants: store.topMerchants, shareOfMonth: store.topMerchantsShare)
+                                    .padding()
+                            }
+                        }
+                    }
                 }
             }
             .navigationDestination(item: $store.scope(state: \.destination?.expenseHistory, action: \.destination.expenseHistory)) { store in
@@ -253,6 +287,88 @@ struct ExpenseCard: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(expense.amount.currency), \(dayText)")
+    }
+}
+
+/// A merchant's spending for the month, adding up all of its expenses.
+struct MerchantTotal: Equatable {
+    let name: String
+    let category: ExpenseCategory
+    let total: Double
+    let count: Int
+    let lastDate: Date
+}
+
+/// The month's top merchants, each with a bar sized against the biggest so they compare at a glance.
+struct TopMerchantsCard: View {
+    let merchants: [MerchantTotal]
+    let shareOfMonth: Double
+
+    private var footer: String {
+        let percent = shareOfMonth.formatted(.percent.precision(.fractionLength(0)))
+        return merchants.count == 1
+            ? "This merchant is \(percent) of this month's spending"
+            : "These \(merchants.count) are \(percent) of this month's spending"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Top Merchants")
+                .foregroundColor(.gray)
+            ForEach(merchants, id: \.name) { merchant in
+                row(merchant, fraction: merchant.total / merchants[0].total)
+            }
+            Text(footer)
+                .font(.caption)
+                .foregroundColor(.gray)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .foregroundColor(.white)
+                .shadow(color: Color(.lightGray), radius: 5, y: 5)
+        )
+    }
+
+    private func row(_ merchant: MerchantTotal, fraction: Double) -> some View {
+        let lastDate = merchant.lastDate.formatted(.dateTime.month(.abbreviated).day())
+        let detail = merchant.count == 1 ? lastDate : "\(merchant.count) purchases · last \(lastDate)"
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Circle()
+                    .foregroundColor(merchant.category.color)
+                    .frame(width: 30, height: 30)
+                    .overlay {
+                        Image(systemName: merchant.category.symbol)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.white)
+                    }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(merchant.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(.black)
+                        .lineLimit(1)
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                }
+                Spacer(minLength: 8)
+                Text(merchant.total.currency)
+                    .font(.headline.bold())
+                    .foregroundColor(.black)
+            }
+            // Lined up under the merchant name, so the icons stay in their own column.
+            GeometryReader { geometry in
+                Capsule()
+                    .foregroundColor(merchant.category.color)
+                    .frame(width: max(6, geometry.size.width * fraction))
+            }
+            .frame(height: 6)
+            .padding(.leading, 40)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(merchant.name), \(merchant.total.currency), \(detail)")
     }
 }
 

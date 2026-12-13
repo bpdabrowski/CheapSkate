@@ -119,6 +119,46 @@ struct HomeExpenseListTests {
         state.setExpenses([older, newer])
         #expect(state.recentExpenses == [newer, older])
     }
+
+    private func expense(_ merchant: String?, _ amount: Double, _ category: ExpenseCategory = .misc, date: TimeInterval = 100) -> ExpenseData {
+        ExpenseData(id: UUID(), category: category, amount: amount, date: date, remoteId: UUID().uuidString, merchantName: merchant)
+    }
+
+    @Test func topMerchantsAddUpEachMerchant() {
+        var state = Expense.State()
+        state.setExpenses([
+            expense("Coffee", 5, .food, date: 100),
+            expense("Coffee", 6, .food, date: 300),
+            expense("Coffee", 4, .food, date: 200),
+            expense("Apple", 12),
+            // A market that's mostly groceries takes the groceries icon.
+            expense("Market", 2, .food),
+            expense("Market", 8, .groceries)
+        ])
+
+        let top = state.topMerchants
+        #expect(top.map(\.name) == ["Coffee", "Apple", "Market"])
+        #expect(top[0] == MerchantTotal(name: "Coffee", category: .food, total: 15, count: 3, lastDate: Date(timeIntervalSince1970: 300)))
+        #expect(top[2].category == .groceries)
+        #expect(state.topMerchantsShare == 1)
+    }
+
+    @Test func topMerchantsKeepsFiveAndNamesMissingMerchantsByCategory() {
+        var state = Expense.State()
+        state.setExpenses([
+            expense("A", 60), expense("B", 50), expense("C", 40), expense("D", 30), expense("E", 20),
+            expense("F", 10), expense(nil, 90, .transportation)
+        ])
+
+        #expect(state.topMerchants.map(\.name) == ["Transportation", "A", "B", "C", "D"])
+        #expect(state.topMerchantsShare == 270.0 / 300.0)
+    }
+
+    @Test func topMerchantsEmptyWithoutExpenses() {
+        let state = Expense.State()
+        #expect(state.topMerchants.isEmpty)
+        #expect(state.topMerchantsShare == 0)
+    }
 }
 
 private actor SpyRequestManager: RequestManagerProtocol {
