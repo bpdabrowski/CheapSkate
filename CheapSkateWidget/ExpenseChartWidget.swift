@@ -46,18 +46,80 @@ struct ExpenseProvider: TimelineProvider {
 
 struct ExpenseChartWidgetView: View {
     let entry: ExpenseEntry
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
+        switch family {
+        case .systemSmall:
+            totalView
+        default:
+            chartView
+        }
+    }
+
+    /// Small sizes, including StandBy, only have room for the month's total and category totals.
+    private var totalView: some View {
+        VStack(alignment: .leading) {
+            monthBadge(size: 44)
+            Spacer()
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+                GridRow {
+                    categoryTotal(.food)
+                    categoryTotal(.groceries)
+                }
+                GridRow {
+                    categoryTotal(.transportation)
+                    categoryTotal(.misc)
+                }
+            }
+            Text(entry.expenses.sum.currency)
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundColor(.gray)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Uses an icon rather than a colored dot, since StandBy and tinted home screens draw everything in one color.
+    private func categoryTotal(_ category: ExpenseCategory) -> some View {
+        let total = entry.expenses.filter { $0.category == category }.sum
+        return HStack(spacing: 3) {
+            Image(systemName: category.symbol)
+                .foregroundColor(category.color)
+                .frame(width: 14)
+            Text(total.currency)
+                .foregroundColor(.gray)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .font(.system(size: 11))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(category.rawValue.capitalized) \(total.currency)")
+    }
+
+    private func monthBadge(size: CGFloat) -> some View {
+        let letter = Text(Calendar.current.veryShortMonthSymbols[entry.date.month - 1])
+            .font(size < 44 ? .subheadline : .body)
+        return Circle()
+            .frame(width: size, height: size)
+            .foregroundColor(.blue)
+            .overlay {
+                if renderingMode == .fullColor {
+                    letter.foregroundColor(.white)
+                } else {
+                    // Tinted modes draw the circle and letter in the same color, so cut the letter out instead.
+                    letter.blendMode(.destinationOut)
+                }
+            }
+            .compositingGroup()
+    }
+
+    private var chartView: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Circle()
-                    .frame(width: 28, height: 28)
-                    .foregroundColor(.blue)
-                    .overlay {
-                        Text(Calendar.current.veryShortMonthSymbols[entry.date.month - 1])
-                            .font(.subheadline)
-                            .foregroundColor(.white)
-                    }
+                monthBadge(size: 28)
                 Text(entry.expenses.sum.currency)
                     .foregroundColor(.gray)
                     .lineLimit(1)
@@ -127,8 +189,23 @@ struct ExpenseChartWidget: Widget {
                 .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Monthly Spending")
-        .description("This month's expenses by day and category.")
-        .supportedFamilies([.systemMedium])
+        .description("What you've spent so far this month.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+private extension ExpenseCategory {
+    var symbol: String {
+        switch self {
+        case .food:
+            return "fork.knife"
+        case .groceries:
+            return "cart.fill"
+        case .transportation:
+            return "car.fill"
+        case .misc:
+            return "tag.fill"
+        }
     }
 }
 
@@ -152,4 +229,10 @@ private extension Array where Element == ExpenseData {
 } timeline: {
     ExpenseEntry(date: .now, expenses: .sample)
     ExpenseEntry(date: .now, expenses: [])
+}
+
+#Preview(as: .systemSmall) {
+    ExpenseChartWidget()
+} timeline: {
+    ExpenseEntry(date: .now, expenses: .sample)
 }
