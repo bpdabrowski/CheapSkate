@@ -181,6 +181,7 @@
 		F2A1C0DE0000000000000019 /* BankLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkTests.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000001C /* PushClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushClient.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000001F /* CheapSkate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheapSkate.entitlements; sourceTree = "<group>"; };
+		F2A1C0DE000000000000002C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000020 /* ExpenseData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseData.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000022 /* ExpenseSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseSnapshot.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000024 /* WidgetClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetClient.swift; sourceTree = "<group>"; };
@@ -423,6 +424,7 @@
 			isa = PBXGroup;
 			children = (
 				F2A1C0DE000000000000001F /* CheapSkate.entitlements */,
+				F2A1C0DE000000000000002C /* Info.plist */,
 				F2276ABB2D4FF67500886823 /* GoogleService-Info.plist */,
 				F2D3C13D2C9BB94B00114BBB /* Design */,
 				F21973A0296ABACE00EB8C62 /* Application */,
@@ -975,6 +977,7 @@
 				DEVELOPMENT_TEAM = 2T6B5WZ44S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CheapSkate/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CheapSkate uses the camera when your bank asks you to verify your identity.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1010,6 +1013,7 @@
 				DEVELOPMENT_TEAM = 2T6B5WZ44S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CheapSkate/Info.plist;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CheapSkate uses the camera when your bank asks you to verify your identity.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

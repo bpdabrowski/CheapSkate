@@ -72,6 +72,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Messaging.messaging().apnsToken = deviceToken
     }
 
+    /// New-expense pushes are content-available, so iOS wakes the app in the background to bring the widget up to date.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
+        @Dependency(\.requestManager) var requestManager
+        @Dependency(\.widget) var widget
+        // Fails when signed out or offline; keep the widget's last snapshot rather than blanking it.
+        guard let expenses = try? await requestManager.perform(ExpenseRequest.getByMonth()) else {
+            return .failed
+        }
+        widget.update(expenses)
+        return .newData
+    }
+
     nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let fcmToken else { return }
         Task { await DeviceTokens.save(fcmToken) }
