@@ -68,11 +68,13 @@ struct ExpenseRefreshTests {
     }
 
     @Test func showsServerChangesWhileOpen() async {
+        let registeredForPush = LockIsolated(false)
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
             // A Plaid sync writes a new expense after the screen first loads.
             $0.requestManager = StubRequestManager(updates: [[food], [food, misc]])
+            $0.push.register = { registeredForPush.setValue(true) }
         }
 
         await store.send(.onAppear)
@@ -87,14 +89,19 @@ struct ExpenseRefreshTests {
             $0.expenseChart = .init(chartData: [food, misc])
             $0.expenseSummary = .init(chartData: [food, misc])
         }
+        await store.finish()
+        #expect(registeredForPush.value)
     }
 
-    @Test func logoutStopsObserving() async {
+    @Test func logoutStopsObservingAndPushes() async {
         let stopped = LockIsolated(false)
+        let unregisteredFromPush = LockIsolated(false)
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
             $0.requestManager = StubRequestManager(updates: [[food]], staysOpen: true, onStop: { stopped.setValue(true) })
+            $0.push.register = {}
+            $0.push.unregister = { unregisteredFromPush.setValue(true) }
         }
 
         await store.send(.onAppear)
@@ -107,6 +114,7 @@ struct ExpenseRefreshTests {
         await store.send(.logoutButtonTapped)
         await store.finish()
         #expect(stopped.value)
+        #expect(unregisteredFromPush.value)
     }
 
     @Test func refreshFailureDoesNotAffectExpenses() async {

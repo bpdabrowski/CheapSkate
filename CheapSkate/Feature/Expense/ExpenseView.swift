@@ -95,6 +95,7 @@ struct Expense {
     @Dependency(\.mainQueue) var mainQueue
     @Dependency(\.requestManager) var requestManager
     @Dependency(\.plaid) var plaid
+    @Dependency(\.push) var push
 
     private enum CancelID { case expenses }
 
@@ -102,7 +103,11 @@ struct Expense {
         Reduce { state, action in
             switch action {
             case .onAppear:
-                return .send(.observeExpenses)
+                return .merge(
+                    .send(.observeExpenses),
+                    // Signed in by now, so the device token can be saved for this user.
+                    .run { _ in await push.register() }
+                )
             case .appBecameActive:
                 // Restart the listener so its date range moves to the new month if one started while suspended.
                 return .merge(
@@ -156,7 +161,10 @@ struct Expense {
                 state.expenseSummary = .init(chartData: state.chartData)
                 return .none
             case .logoutButtonTapped:
-                return .cancel(id: CancelID.expenses)
+                return .merge(
+                    .cancel(id: CancelID.expenses),
+                    .run { _ in await push.unregister() }
+                )
             case .expenseChart(.delegate(.viewHistory)):
                 state.destination = .expenseHistory(.init(chartData: state.chartData))
                 return .none

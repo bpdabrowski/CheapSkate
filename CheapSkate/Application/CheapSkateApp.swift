@@ -9,9 +9,13 @@ import SwiftUI
 import ComposableArchitecture
 import Firebase
 import FirebaseFunctions
+import FirebaseMessaging
+import UserNotifications
 
 @main
 struct CheapSkateApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         // Unit tests build their own stores, so skip app setup when running as the test host.
         guard !_XCTIsTesting else { return }
@@ -49,5 +53,34 @@ struct CheapSkateApp: App {
                 )
             }
         }
+    }
+}
+
+/// Hands the APNs token to FCM, saves FCM token updates for the signed-in user, and shows pushes in the foreground.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        guard !_XCTIsTesting else { return true }
+        UNUserNotificationCenter.current().delegate = self
+        Messaging.messaging().delegate = self
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Messaging.messaging().apnsToken = deviceToken
+    }
+
+    nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        guard let fcmToken else { return }
+        Task { await DeviceTokens.save(fcmToken) }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }

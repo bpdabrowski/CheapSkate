@@ -86,6 +86,7 @@
 		F2F8592529983ED2004F4F96 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F8592429983ED2004F4F96 /* LoginView.swift */; };
 		F2A1C0DE0000000000000001 /* IssueReportingTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000002 /* IssueReportingTestSupport */; };
 		F2A1C0DE0000000000000014 /* PlaidClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000013 /* PlaidClient.swift */; };
+		F2A1C0DE000000000000001D /* PushClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000001C /* PushClient.swift */; };
 		F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000016 /* BankLinkView.swift */; };
 		F2A1C0DE000000000000001A /* BankLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000019 /* BankLinkTests.swift */; };
 		F2A1C0DE0000000000000012 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = F2A1C0DE0000000000000011 /* LinkKit */; };
@@ -152,6 +153,8 @@
 		F2F8592229983C12004F4F96 /* Auth+Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auth+Keychain.swift"; sourceTree = "<group>"; };
 		F2F8592429983ED2004F4F96 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000013 /* PlaidClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidClient.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000001C /* PushClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushClient.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000001F /* CheapSkate.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheapSkate.entitlements; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000016 /* BankLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000019 /* BankLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -232,6 +235,7 @@
 				899843162B4A641E00C2FDCC /* ApiClient */,
 				F21973A1296ABB0900EB8C62 /* Expense */,
 				F2A1C0DE0000000000000015 /* Plaid */,
+				F2A1C0DE000000000000001E /* Push */,
 				F284F855295D653600EB7E7C /* APIHelpers.swift */,
 			);
 			path = Domain;
@@ -350,6 +354,7 @@
 		F284F83B295D5EC500EB7E7C /* CheapSkate */ = {
 			isa = PBXGroup;
 			children = (
+				F2A1C0DE000000000000001F /* CheapSkate.entitlements */,
 				F2276ABB2D4FF67500886823 /* GoogleService-Info.plist */,
 				F2D3C13D2C9BB94B00114BBB /* Design */,
 				F21973A0296ABACE00EB8C62 /* Application */,
@@ -414,6 +419,14 @@
 				F2A1C0DE0000000000000013 /* PlaidClient.swift */,
 			);
 			path = Plaid;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE000000000000001E /* Push */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE000000000000001C /* PushClient.swift */,
+			);
+			path = Push;
 			sourceTree = "<group>";
 		};
 		F2A1C0DE0000000000000018 /* BankLink */ = {
@@ -618,6 +631,7 @@
 				F219739B2962AB5D00EB8C62 /* ExpenseChartView.swift in Sources */,
 				F284F83D295D5EC500EB7E7C /* CheapSkateApp.swift in Sources */,
 				F2A1C0DE0000000000000014 /* PlaidClient.swift in Sources */,
+				F2A1C0DE000000000000001D /* PushClient.swift in Sources */,
 				F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */,
 				F284F856295D653600EB7E7C /* APIHelpers.swift in Sources */,
 				F26C1E742CB3463D00C08E16 /* FullWidthButtonStyle.swift in Sources */,
@@ -813,6 +827,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CheapSkate/CheapSkate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"CheapSkate/Preview Content\"";
@@ -846,6 +861,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CheapSkate/CheapSkate.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"CheapSkate/Preview Content\"";
