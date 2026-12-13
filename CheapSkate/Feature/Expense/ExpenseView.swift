@@ -83,8 +83,8 @@ struct Expense {
         case submitExpense
         case handleSubmitResult(TaskResult<Void>)
         case resetState
-        case getExpenses(Date? = nil)
-        case handleGetExpenseResult(TaskResult<[ExpenseData]>)
+        case observeExpenses
+        case expensesUpdated([ExpenseData])
         case logoutButtonTapped
         case connectBankButtonTapped
         case expenseChart(ExpenseChart.Action)
@@ -96,15 +96,17 @@ struct Expense {
     @Dependency(\.requestManager) var requestManager
     @Dependency(\.plaid) var plaid
 
+    private enum CancelID { case expenses }
+
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
             case .onAppear:
-                return .send(.getExpenses(Date()))
+                return .send(.observeExpenses)
             case .appBecameActive:
-                // The app can sit suspended for days, so refetch to pick up expenses added elsewhere (e.g. Plaid sync).
+                // Restart the listener so its date range moves to the new month if one started while suspended.
                 return .merge(
-                    .send(.getExpenses(Date())),
+                    .send(.observeExpenses),
                     // Best effort: a failed refresh just means waiting for Plaid's next scheduled check.
                     .run { _ in try? await plaid.refreshTransactions() }
                 )
@@ -137,29 +139,24 @@ struct Expense {
                 state.data.category = .food
                 state.data.amount = 0.00
                 state.viewState = .idle
-                return .send(.getExpenses(Date()))
-            case .getExpenses(let date):
+                // The expenses listener already picked up the saved expense.
+                return .none
+            case .observeExpenses:
                 return .run { send in
-                    await send(
-                        .handleGetExpenseResult(
-                            TaskResult {
-                                try await requestManager.perform(ExpenseRequest.getByMonth(date))
-                            }
-                        )
-                    )
+                    for try await expenses in requestManager.observe(ExpenseRequest.getByMonth()) {
+                        await send(.expensesUpdated(expenses))
+                    }
+                } catch: { _, _ in
+                    // The listener ends with an error when access is revoked (e.g. sign out); keep what's on screen.
                 }
-            case .handleGetExpenseResult(let result):
-                switch result {
-                case .success(let chartData):
-                    state.chartData = chartData.sorted(by: { $0.category.rawValue < $1.category.rawValue })
-                    state.expenseChart = .init(chartData: state.chartData)
-                    state.expenseSummary = .init(chartData: state.chartData)
-                case .failure:
-                    break
-                }
+                .cancellable(id: CancelID.expenses, cancelInFlight: true)
+            case .expensesUpdated(let expenses):
+                state.chartData = expenses.sorted(by: { $0.category.rawValue < $1.category.rawValue })
+                state.expenseChart = .init(chartData: state.chartData)
+                state.expenseSummary = .init(chartData: state.chartData)
                 return .none
             case .logoutButtonTapped:
-                return .none
+                return .cancel(id: CancelID.expenses)
             case .expenseChart(.delegate(.viewHistory)):
                 state.destination = .expenseHistory(.init(chartData: state.chartData))
                 return .none
@@ -182,8 +179,6 @@ struct Expense {
             case .connectBankButtonTapped:
                 state.destination = .bankLink(BankLink.State())
                 return .none
-            case .destination(.presented(.bankLink(.delegate(.bankLinked)))):
-                return .send(.getExpenses(Date()))
             case .destination:
                 return .none
             }

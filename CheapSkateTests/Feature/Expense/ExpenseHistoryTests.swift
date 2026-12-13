@@ -118,4 +118,8 @@ private actor SpyRequestManager: RequestManagerProtocol {
     func fireAndForget(_ request: any RequestProtocol) async throws {
         paths.append(request.path)
     }
+
+    nonisolated func observe(_ request: any RequestProtocol) -> AsyncThrowingStream<[ExpenseData], Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
 }

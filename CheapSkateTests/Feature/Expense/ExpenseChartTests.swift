@@ -40,51 +40,104 @@ struct ExpenseChartTests {
     }
 }
 
+// Serialized: the expenses listener's cancel ID is shared across stores, so parallel tests would cancel each other's.
 @MainActor
+@Suite(.serialized)
 struct ExpenseRefreshTests {
-    @Test func refetchesWhenAppBecomesActive() async {
-        let fetched = [
-            ExpenseData(id: UUID(), category: .misc, amount: 4.00, date: 1722160922, remoteId: "b"),
-            ExpenseData(id: UUID(), category: .food, amount: 6.00, date: 1722160922, remoteId: "a")
-        ]
+    let food = ExpenseData(id: UUID(), category: .food, amount: 6.00, date: 1722160922, remoteId: "a")
+    let misc = ExpenseData(id: UUID(), category: .misc, amount: 4.00, date: 1722160922, remoteId: "b")
+
+    @Test func observesExpensesWhenAppBecomesActive() async {
         let refreshRequested = LockIsolated(false)
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
-            $0.requestManager = StubRequestManager(expenses: fetched)
+            $0.requestManager = StubRequestManager(updates: [[misc, food]])
             $0.plaid.refreshTransactions = { refreshRequested.setValue(true) }
         }
 
         await store.send(.appBecameActive)
-        await store.receive(\.getExpenses)
-        await store.receive(\.handleGetExpenseResult.success) {
-            let sorted = [fetched[1], fetched[0]]
-            $0.chartData = sorted
-            $0.expenseChart = .init(chartData: sorted)
-            $0.expenseSummary = .init(chartData: sorted)
+        await store.receive(\.observeExpenses)
+        await store.receive(\.expensesUpdated) {
+            $0.chartData = [food, misc]
+            $0.expenseChart = .init(chartData: [food, misc])
+            $0.expenseSummary = .init(chartData: [food, misc])
         }
         await store.finish()
         #expect(refreshRequested.value)
+    }
+
+    @Test func showsServerChangesWhileOpen() async {
+        let store = TestStore(initialState: Expense.State()) {
+            Expense()
+        } withDependencies: {
+            // A Plaid sync writes a new expense after the screen first loads.
+            $0.requestManager = StubRequestManager(updates: [[food], [food, misc]])
+        }
+
+        await store.send(.onAppear)
+        await store.receive(\.observeExpenses)
+        await store.receive(\.expensesUpdated) {
+            $0.chartData = [food]
+            $0.expenseChart = .init(chartData: [food])
+            $0.expenseSummary = .init(chartData: [food])
+        }
+        await store.receive(\.expensesUpdated) {
+            $0.chartData = [food, misc]
+            $0.expenseChart = .init(chartData: [food, misc])
+            $0.expenseSummary = .init(chartData: [food, misc])
+        }
+    }
+
+    @Test func logoutStopsObserving() async {
+        let stopped = LockIsolated(false)
+        let store = TestStore(initialState: Expense.State()) {
+            Expense()
+        } withDependencies: {
+            $0.requestManager = StubRequestManager(updates: [[food]], staysOpen: true, onStop: { stopped.setValue(true) })
+        }
+
+        await store.send(.onAppear)
+        await store.receive(\.observeExpenses)
+        await store.receive(\.expensesUpdated) {
+            $0.chartData = [food]
+            $0.expenseChart = .init(chartData: [food])
+            $0.expenseSummary = .init(chartData: [food])
+        }
+        await store.send(.logoutButtonTapped)
+        await store.finish()
+        #expect(stopped.value)
     }
 
     @Test func refreshFailureDoesNotAffectExpenses() async {
         let store = TestStore(initialState: Expense.State()) {
             Expense()
         } withDependencies: {
-            $0.requestManager = StubRequestManager(expenses: [])
+            $0.requestManager = StubRequestManager(updates: [[]])
             $0.plaid.refreshTransactions = { throw NSError(domain: "functions", code: 13) }
         }
 
         await store.send(.appBecameActive)
-        await store.receive(\.getExpenses)
-        await store.receive(\.handleGetExpenseResult.success)
+        await store.receive(\.observeExpenses)
+        await store.receive(\.expensesUpdated)
     }
 }
 
 private struct StubRequestManager: RequestManagerProtocol {
-    let expenses: [ExpenseData]
-    func perform(_ request: RequestProtocol) async throws -> [ExpenseData] { expenses }
+    var updates: [[ExpenseData]] = []
+    /// Keeps the stream open after `updates`, like a live Firebase listener, until it's cancelled.
+    var staysOpen = false
+    var onStop: @Sendable () -> Void = {}
+
+    func perform(_ request: RequestProtocol) async throws -> [ExpenseData] { updates.last ?? [] }
     func fireAndForget(_ request: RequestProtocol) async throws {}
+    func observe(_ request: RequestProtocol) -> AsyncThrowingStream<[ExpenseData], Error> {
+        AsyncThrowingStream { continuation in
+            continuation.onTermination = { [onStop] _ in onStop() }
+            for update in updates { continuation.yield(update) }
+            if !staysOpen { continuation.finish() }
+        }
+    }
 }
 
 struct ExpenseCategoryTests {

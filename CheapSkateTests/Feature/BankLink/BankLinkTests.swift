@@ -100,21 +100,4 @@ struct BankLinkTests {
             $0.status = .failed("Your bank connected, but importing transactions failed. Please try again.")
         }
     }
-
-    @Test func expenseScreenReloadsAfterLinking() async {
-        let store = TestStore(initialState: Expense.State(destination: .bankLink(BankLink.State()))) {
-            Expense()
-        } withDependencies: {
-            $0.requestManager = StubRequestManager()
-        }
-        store.exhaustivity = .off
-
-        await store.send(.destination(.presented(.bankLink(.delegate(.bankLinked)))))
-        await store.receive(\.getExpenses)
-    }
-}
-
-private struct StubRequestManager: RequestManagerProtocol {
-    func perform(_ request: RequestProtocol) async throws -> [ExpenseData] { [] }
-    func fireAndForget(_ request: RequestProtocol) async throws {}
 }
