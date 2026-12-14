@@ -114,24 +114,27 @@ struct AppView: View {
     }
 }
 
-/// The signed-in app: spending on Home, connected banks on Banks.
+/// The signed-in app: spending on Home, recurring charges on Subs, connected banks on Banks.
 @Reducer
 struct MainTabs {
     @ObservableState
     struct State: Equatable {
         var selectedTab: Tab = .home
         var expense = Expense.State()
+        var subscriptions = Subscriptions.State()
         var banks = Banks.State()
     }
 
     enum Tab: Hashable {
         case home
+        case subscriptions
         case banks
     }
 
     enum Action: BindableAction {
         case binding(BindingAction<State>)
         case expense(Expense.Action)
+        case subscriptions(Subscriptions.Action)
         case banks(Banks.Action)
     }
 
@@ -139,6 +142,9 @@ struct MainTabs {
         BindingReducer()
         Scope(state: \.expense, action: \.expense) {
             Expense()
+        }
+        Scope(state: \.subscriptions, action: \.subscriptions) {
+            Subscriptions()
         }
         Scope(state: \.banks, action: \.banks) {
             Banks()
@@ -154,6 +160,9 @@ struct MainTabsView: View {
             ExpenseView(store: store.scope(state: \.expense, action: \.expense))
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(MainTabs.Tab.home)
+            SubscriptionsView(store: store.scope(state: \.subscriptions, action: \.subscriptions))
+                .tabItem { Label("Subs", systemImage: "repeat") }
+                .tag(MainTabs.Tab.subscriptions)
             BanksView(store: store.scope(state: \.banks, action: \.banks))
                 .tabItem { Label("Banks", systemImage: "building.columns") }
                 .tag(MainTabs.Tab.banks)

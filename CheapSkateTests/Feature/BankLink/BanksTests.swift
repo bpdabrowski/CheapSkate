@@ -166,10 +166,10 @@ struct BanksTests {
 
         await store.send(.spendingToggled(accountId: "chk", countsAsSpending: true)) {
             $0.bank.accounts[0].countsAsSpending = true
-            $0.savingAccountIds = ["chk"]
+            $0.savingSpendingIds = ["chk"]
         }
         await store.receive(\.spendingResponse) {
-            $0.savingAccountIds = []
+            $0.savingSpendingIds = []
         }
         await store.receive(\.delegate.bankUpdated)
     }
@@ -183,12 +183,53 @@ struct BanksTests {
 
         await store.send(.spendingToggled(accountId: "chk", countsAsSpending: true)) {
             $0.bank.accounts[0].countsAsSpending = true
-            $0.savingAccountIds = ["chk"]
+            $0.savingSpendingIds = ["chk"]
         }
         await store.receive(\.spendingResponse) {
-            $0.savingAccountIds = []
+            $0.savingSpendingIds = []
             $0.bank.accounts[0].countsAsSpending = false
-            $0.spendingError = "Couldn't change that account. Please try again."
+            $0.settingError = "Couldn't change that account. Please try again."
+        }
+    }
+
+    @Test func turningOffSubsSavesAndRefreshes() async {
+        var bank = chase
+        bank.accounts[0].tracksSubscriptions = true
+        let store = TestStore(initialState: BankDetail.State(bank: bank)) {
+            BankDetail()
+        } withDependencies: {
+            $0.plaid.setAccountSubscriptions = { itemId, accountId, tracksSubscriptions in
+                #expect(itemId == "item_chase")
+                #expect(accountId == "chk")
+                #expect(!tracksSubscriptions)
+            }
+        }
+
+        await store.send(.subscriptionsToggled(accountId: "chk", tracksSubscriptions: false)) {
+            $0.bank.accounts[0].tracksSubscriptions = false
+            $0.savingSubscriptionIds = ["chk"]
+        }
+        await store.receive(\.subscriptionsResponse) {
+            $0.savingSubscriptionIds = []
+        }
+        await store.receive(\.delegate.bankUpdated)
+    }
+
+    @Test func failedSubsChangeFlipsTheSwitchBack() async {
+        let store = TestStore(initialState: BankDetail.State(bank: chase)) {
+            BankDetail()
+        } withDependencies: {
+            $0.plaid.setAccountSubscriptions = { _, _, _ in throw NSError(domain: "functions", code: 13) }
+        }
+
+        await store.send(.subscriptionsToggled(accountId: "chk", tracksSubscriptions: true)) {
+            $0.bank.accounts[0].tracksSubscriptions = true
+            $0.savingSubscriptionIds = ["chk"]
+        }
+        await store.receive(\.subscriptionsResponse) {
+            $0.savingSubscriptionIds = []
+            $0.bank.accounts[0].tracksSubscriptions = false
+            $0.settingError = "Couldn't change that account. Please try again."
         }
     }
 }

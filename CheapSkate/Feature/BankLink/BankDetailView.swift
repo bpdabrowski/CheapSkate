@@ -14,9 +14,11 @@ struct BankDetail {
         var bank: Bank
         /// Link in update mode for this bank.
         var bankLink: BankLink.State
-        /// Accounts whose spending switch is saving; their switches are disabled until it finishes.
-        var savingAccountIds: Set<String> = []
-        var spendingError: String?
+        /// Accounts whose Spending switch is saving; it's disabled until saving finishes.
+        var savingSpendingIds: Set<String> = []
+        /// Accounts whose Subs switch is saving; it's disabled until saving finishes.
+        var savingSubscriptionIds: Set<String> = []
+        var settingError: String?
 
         init(bank: Bank) {
             self.bank = bank
@@ -33,6 +35,8 @@ struct BankDetail {
         case manageAccountsButtonTapped
         case spendingToggled(accountId: String, countsAsSpending: Bool)
         case spendingResponse(accountId: String, countsAsSpending: Bool, TaskResult<PlaidSyncResult>)
+        case subscriptionsToggled(accountId: String, tracksSubscriptions: Bool)
+        case subscriptionsResponse(accountId: String, tracksSubscriptions: Bool, TaskResult<Void>)
         case bankLink(BankLink.Action)
         case delegate(Delegate)
 
@@ -59,22 +63,45 @@ struct BankDetail {
                 }
                 // Flip the switch now; it flips back if saving fails.
                 state.bank.accounts[index].countsAsSpending = countsAsSpending
-                state.savingAccountIds.insert(accountId)
-                state.spendingError = nil
+                state.savingSpendingIds.insert(accountId)
+                state.settingError = nil
                 return .run { [itemId = state.bank.itemId] send in
                     await send(.spendingResponse(accountId: accountId, countsAsSpending: countsAsSpending, TaskResult {
                         try await plaid.setAccountSpending(itemId, accountId, countsAsSpending)
                     }))
                 }
             case .spendingResponse(let accountId, _, .success):
-                state.savingAccountIds.remove(accountId)
+                state.savingSpendingIds.remove(accountId)
                 return .send(.delegate(.bankUpdated))
             case let .spendingResponse(accountId, countsAsSpending, .failure):
-                state.savingAccountIds.remove(accountId)
+                state.savingSpendingIds.remove(accountId)
                 if let index = state.bank.accounts.firstIndex(where: { $0.accountId == accountId }) {
                     state.bank.accounts[index].countsAsSpending = !countsAsSpending
                 }
-                state.spendingError = "Couldn't change that account. Please try again."
+                state.settingError = "Couldn't change that account. Please try again."
+                return .none
+            case let .subscriptionsToggled(accountId, tracksSubscriptions):
+                guard let index = state.bank.accounts.firstIndex(where: { $0.accountId == accountId }) else {
+                    return .none
+                }
+                // Flip the switch now; it flips back if saving fails.
+                state.bank.accounts[index].tracksSubscriptions = tracksSubscriptions
+                state.savingSubscriptionIds.insert(accountId)
+                state.settingError = nil
+                return .run { [itemId = state.bank.itemId] send in
+                    await send(.subscriptionsResponse(accountId: accountId, tracksSubscriptions: tracksSubscriptions, TaskResult {
+                        try await plaid.setAccountSubscriptions(itemId, accountId, tracksSubscriptions)
+                    }))
+                }
+            case .subscriptionsResponse(let accountId, _, .success):
+                state.savingSubscriptionIds.remove(accountId)
+                return .send(.delegate(.bankUpdated))
+            case let .subscriptionsResponse(accountId, tracksSubscriptions, .failure):
+                state.savingSubscriptionIds.remove(accountId)
+                if let index = state.bank.accounts.firstIndex(where: { $0.accountId == accountId }) {
+                    state.bank.accounts[index].tracksSubscriptions = !tracksSubscriptions
+                }
+                state.settingError = "Couldn't change that account. Please try again."
                 return .none
             case .bankLink(.delegate(.bankLinked)):
                 return .send(.delegate(.bankUpdated))
@@ -109,24 +136,30 @@ struct BankDetailView: View {
             if !store.bank.accounts.isEmpty {
                 Section {
                     ForEach(store.bank.accounts) { account in
-                        Toggle(isOn: Binding(
-                            get: { account.countsAsSpending },
-                            set: { store.send(.spendingToggled(accountId: account.accountId, countsAsSpending: $0)) }
-                        )) {
+                        VStack(spacing: 10) {
                             AccountRow(account: account)
+                            Toggle("Spending", isOn: Binding(
+                                get: { account.countsAsSpending },
+                                set: { store.send(.spendingToggled(accountId: account.accountId, countsAsSpending: $0)) }
+                            ))
+                            .disabled(store.savingSpendingIds.contains(account.accountId))
+                            Toggle("Subs", isOn: Binding(
+                                get: { account.tracksSubscriptions },
+                                set: { store.send(.subscriptionsToggled(accountId: account.accountId, tracksSubscriptions: $0)) }
+                            ))
+                            .disabled(store.savingSubscriptionIds.contains(account.accountId))
                         }
+                        .font(.subheadline)
                         .tint(.mint)
-                        .disabled(store.savingAccountIds.contains(account.accountId))
-                        .accessibilityHint("Counts as spending")
                     }
-                    if let spendingError = store.spendingError {
-                        Text(spendingError)
+                    if let settingError = store.settingError {
+                        Text(settingError)
                             .foregroundStyle(.red)
                     }
                 } header: {
                     Text("Shared accounts")
                 } footer: {
-                    Text("Switched-on accounts count as spending: their purchases show up as expenses. Turning one off removes its expenses; turning it back on brings them back.")
+                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nSubs: recurring charges show up in the Subs tab.")
                 }
             }
 

@@ -28,6 +28,10 @@ struct PlaidClient: Sendable {
     var updateBank: @Sendable (_ itemId: String) async throws -> PlaidSyncResult
     /// Sets whether an account's transactions become expenses; the backend imports or deletes its past ones to match.
     var setAccountSpending: @Sendable (_ itemId: String, _ accountId: String, _ countsAsSpending: Bool) async throws -> PlaidSyncResult
+    /// Recurring charges from the last 3 months on every account tracked in Subs, biggest first.
+    var listSubscriptions: @Sendable () async throws -> SubscriptionsResult
+    /// Sets whether an account's recurring charges show in Subs.
+    var setAccountSubscriptions: @Sendable (_ itemId: String, _ accountId: String, _ tracksSubscriptions: Bool) async throws -> Void
 }
 
 private struct EmptyRequest: Encodable {}
@@ -54,6 +58,14 @@ private struct AccountSpendingRequest: Encodable {
     var accountId: String
     var countsAsSpending: Bool
 }
+
+private struct AccountSubscriptionsRequest: Encodable {
+    var itemId: String
+    var accountId: String
+    var tracksSubscriptions: Bool
+}
+
+private struct EmptyResponse: Decodable {}
 
 private struct LinkTokenResponse: Decodable {
     var linkToken: String
@@ -94,6 +106,14 @@ extension PlaidClient: DependencyKey {
             setAccountSpending: { itemId, accountId, countsAsSpending in
                 let callable: Callable<AccountSpendingRequest, PlaidSyncResult> = Functions.functions().httpsCallable("setAccountSpending")
                 return try await callable.call(AccountSpendingRequest(itemId: itemId, accountId: accountId, countsAsSpending: countsAsSpending))
+            },
+            listSubscriptions: {
+                let callable: Callable<EmptyRequest, SubscriptionsResult> = Functions.functions().httpsCallable("listSubscriptions")
+                return try await callable.call(EmptyRequest())
+            },
+            setAccountSubscriptions: { itemId, accountId, tracksSubscriptions in
+                let callable: Callable<AccountSubscriptionsRequest, EmptyResponse> = Functions.functions().httpsCallable("setAccountSubscriptions")
+                _ = try await callable.call(AccountSubscriptionsRequest(itemId: itemId, accountId: accountId, tracksSubscriptions: tracksSubscriptions))
             }
         )
     }
@@ -106,7 +126,9 @@ extension PlaidClient: DependencyKey {
             refreshTransactions: { unimplemented("\(Self.self).refreshTransactions") },
             listBanks: { unimplemented("\(Self.self).listBanks", placeholder: []) },
             updateBank: { _ in unimplemented("\(Self.self).updateBank", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
-            setAccountSpending: { _, _, _ in unimplemented("\(Self.self).setAccountSpending", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) }
+            setAccountSpending: { _, _, _ in unimplemented("\(Self.self).setAccountSpending", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
+            listSubscriptions: { unimplemented("\(Self.self).listSubscriptions", placeholder: SubscriptionsResult(subscriptions: [], unavailableBanks: [])) },
+            setAccountSubscriptions: { _, _, _ in unimplemented("\(Self.self).setAccountSubscriptions") }
         )
     }
 }

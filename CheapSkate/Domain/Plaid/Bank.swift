@@ -29,6 +29,8 @@ struct BankAccount: Equatable, Decodable, Identifiable, Sendable {
     var subtype: String?
     /// Whether its transactions become expenses. By default only credit cards do.
     var countsAsSpending = false
+    /// Whether its recurring charges show in Subs. By default credit cards and bank accounts do.
+    var tracksSubscriptions = false
 
     var id: String { accountId }
 }
