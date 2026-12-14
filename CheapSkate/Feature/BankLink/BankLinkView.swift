@@ -14,6 +14,10 @@ struct BankLink {
         var linkToken: String?
         var isLinkPresented = false
         var status: Status = .idle
+        /// Presented as a sheet: shows Close, and Done dismisses instead of readying another bank.
+        var isSheet = false
+        /// Set to update this already-linked bank (pick shared accounts, or sign in again) instead of adding one.
+        var itemId: String?
 
         enum Status: Equatable {
             case idle
@@ -34,6 +38,7 @@ struct BankLink {
         case linkExited(errorMessage: String?)
         case exchangeResponse(TaskResult<PlaidSyncResult>)
         case doneButtonTapped
+        case closeButtonTapped
         case delegate(Delegate)
 
         @CasePathable
@@ -50,8 +55,8 @@ struct BankLink {
             switch action {
             case .connectButtonTapped:
                 state.status = .loading
-                return .run { send in
-                    await send(.linkTokenResponse(TaskResult { try await plaid.createLinkToken() }))
+                return .run { [itemId = state.itemId] send in
+                    await send(.linkTokenResponse(TaskResult { try await plaid.createLinkToken(itemId) }))
                 }
             case .linkTokenResponse(.success(let token)):
                 // The view creates the Link handler for this token, then sends linkReady.
@@ -71,9 +76,13 @@ struct BankLink {
                 state.isLinkPresented = false
                 state.linkToken = nil
                 state.status = .importing
-                return .run { send in
+                return .run { [itemId = state.itemId] send in
                     await send(.exchangeResponse(TaskResult {
-                        try await plaid.exchangePublicToken(publicToken, institutionName)
+                        // Update mode keeps the item's access token, so there's nothing to exchange.
+                        if let itemId {
+                            return try await plaid.updateBank(itemId)
+                        }
+                        return try await plaid.exchangePublicToken(publicToken, institutionName)
                     }))
                 }
             case .linkExited(let errorMessage):
@@ -86,9 +95,18 @@ struct BankLink {
                 state.status = .linked(result)
                 return .send(.delegate(.bankLinked))
             case .exchangeResponse(.failure):
-                state.status = .failed("Your bank connected, but importing transactions failed. Please try again.")
+                state.status = .failed(state.itemId == nil
+                    ? "Your bank connected, but importing transactions failed. Please try again."
+                    : "Your accounts were updated, but importing their transactions failed. Please try again.")
                 return .none
             case .doneButtonTapped:
+                guard state.isSheet else {
+                    // Back to the connect button, ready to add another bank.
+                    state.status = .idle
+                    return .none
+                }
+                return .run { _ in await dismiss() }
+            case .closeButtonTapped:
                 return .run { _ in await dismiss() }
             case .delegate:
                 return .none
@@ -97,37 +115,45 @@ struct BankLink {
     }
 }
 
+/// The connect screen in its own navigation stack, with Close when presented as a sheet.
 struct BankLinkView: View {
     @Bindable var store: StoreOf<BankLink>
-    @State private var linkHandler: (any Handler)?
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                Image(systemName: "building.columns")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.mint)
-                    .padding(.top, 40)
-                Text("Connect your bank")
-                    .font(.title2.bold())
-                Text("CheapSkate imports your card and bank purchases automatically, so your morning coffee shows up without typing it in.")
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                statusMessage
-                Spacer()
-                actionButton
-            }
-            .padding()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { store.send(.doneButtonTapped) }
+            BankLinkContent(store: store)
+                .toolbar {
+                    if store.isSheet {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close") { store.send(.closeButtonTapped) }
+                        }
+                    }
                 }
-            }
         }
-        .onChange(of: store.linkToken) { _, token in
-            linkHandler = token.flatMap(makeHandler)
+    }
+}
+
+/// The connect screen's content, for embedding in another navigation stack.
+struct BankLinkContent: View {
+    let store: StoreOf<BankLink>
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "building.columns")
+                .font(.system(size: 48))
+                .foregroundStyle(.mint)
+                .padding(.top, 40)
+            Text("Connect your bank")
+                .font(.title2.bold())
+            Text("CheapSkate imports your card and bank purchases automatically, so your morning coffee shows up without typing it in.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            statusMessage
+            Spacer()
+            actionButton
         }
-        .plaidLinkIfReady(isPresented: $store.isLinkPresented.sending(\.setLinkPresented), handler: linkHandler)
+        .padding()
+        .plaidLink(store: store)
     }
 
     @ViewBuilder
@@ -166,8 +192,29 @@ struct BankLinkView: View {
                     .frame(maxWidth: .infinity, maxHeight: 20)
             }
             .buttonStyle(FullWidth())
-            .disabled(store.status == .loading || store.status == .linking || store.status == .importing)
+            .disabled(store.status.isBusy)
         }
+    }
+}
+
+extension BankLink.State.Status {
+    /// Fetching a token, in Link, or importing: the connect button is disabled.
+    var isBusy: Bool {
+        self == .loading || self == .linking || self == .importing
+    }
+}
+
+/// Opens Plaid Link whenever the store has a link token, and reports what happens in it back to the store.
+private struct PlaidLinkPresenter: ViewModifier {
+    @Bindable var store: StoreOf<BankLink>
+    @State private var linkHandler: (any Handler)?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.linkToken) { _, token in
+                linkHandler = token.flatMap(makeHandler)
+            }
+            .plaidLinkIfReady(isPresented: $store.isLinkPresented.sending(\.setLinkPresented), handler: linkHandler)
     }
 
     private func makeHandler(token: String) -> (any Handler)? {
@@ -188,6 +235,13 @@ struct BankLinkView: View {
             Task { @MainActor in store.send(.linkExited(errorMessage: "Couldn't open the bank connection. Please try again.")) }
             return nil
         }
+    }
+}
+
+extension View {
+    /// Presents Plaid Link for the store: after `connectButtonTapped`, Link opens once its token arrives.
+    func plaidLink(store: StoreOf<BankLink>) -> some View {
+        modifier(PlaidLinkPresenter(store: store))
     }
 }
 

@@ -15,11 +15,19 @@ struct PlaidSyncResult: Equatable, Decodable, Sendable {
 /// Calls the Plaid Cloud Functions in cheapskate-backend. The Plaid secret and
 /// access tokens stay on the server; the app only ever sees link and public tokens.
 struct PlaidClient: Sendable {
-    var createLinkToken: @Sendable () async throws -> String
+    /// A token for opening Link. With an item id, Link opens in update mode for that bank: straight to choosing
+    /// which accounts are shared (or signing in again) instead of connecting a new bank.
+    var createLinkToken: @Sendable (_ itemId: String?) async throws -> String
     var exchangePublicToken: @Sendable (_ publicToken: String, _ institutionName: String?) async throws -> PlaidSyncResult
     var syncNow: @Sendable () async throws -> PlaidSyncResult
     /// Asks Plaid to check the user's banks now. New transactions arrive later through the backend's webhook.
     var refreshTransactions: @Sendable () async throws -> Void
+    /// Every linked bank with its shared accounts, oldest first.
+    var listBanks: @Sendable () async throws -> [Bank]
+    /// Call after Link's update mode succeeds; syncs the bank so newly shared accounts' transactions come in.
+    var updateBank: @Sendable (_ itemId: String) async throws -> PlaidSyncResult
+    /// Sets whether an account's transactions become expenses; the backend imports or deletes its past ones to match.
+    var setAccountSpending: @Sendable (_ itemId: String, _ accountId: String, _ countsAsSpending: Bool) async throws -> PlaidSyncResult
 }
 
 private struct EmptyRequest: Encodable {}
@@ -27,6 +35,24 @@ private struct EmptyRequest: Encodable {}
 private struct RefreshResponse: Decodable {
     var refreshed: Int
     var failed: Int
+}
+
+private struct ListBanksResponse: Decodable {
+    var banks: [Bank]
+}
+
+private struct LinkTokenRequest: Encodable {
+    var itemId: String?
+}
+
+private struct ItemRequest: Encodable {
+    var itemId: String
+}
+
+private struct AccountSpendingRequest: Encodable {
+    var itemId: String
+    var accountId: String
+    var countsAsSpending: Bool
 }
 
 private struct LinkTokenResponse: Decodable {
@@ -41,9 +67,9 @@ private struct ExchangePublicTokenRequest: Encodable {
 extension PlaidClient: DependencyKey {
     static var liveValue: PlaidClient {
         PlaidClient(
-            createLinkToken: {
-                let callable: Callable<EmptyRequest, LinkTokenResponse> = Functions.functions().httpsCallable("createLinkToken")
-                return try await callable.call(EmptyRequest()).linkToken
+            createLinkToken: { itemId in
+                let callable: Callable<LinkTokenRequest, LinkTokenResponse> = Functions.functions().httpsCallable("createLinkToken")
+                return try await callable.call(LinkTokenRequest(itemId: itemId)).linkToken
             },
             exchangePublicToken: { publicToken, institutionName in
                 let callable: Callable<ExchangePublicTokenRequest, PlaidSyncResult> = Functions.functions().httpsCallable("exchangePublicToken")
@@ -56,16 +82,31 @@ extension PlaidClient: DependencyKey {
             refreshTransactions: {
                 let callable: Callable<EmptyRequest, RefreshResponse> = Functions.functions().httpsCallable("refreshTransactions")
                 _ = try await callable.call(EmptyRequest())
+            },
+            listBanks: {
+                let callable: Callable<EmptyRequest, ListBanksResponse> = Functions.functions().httpsCallable("listBanks")
+                return try await callable.call(EmptyRequest()).banks
+            },
+            updateBank: { itemId in
+                let callable: Callable<ItemRequest, PlaidSyncResult> = Functions.functions().httpsCallable("updateBank")
+                return try await callable.call(ItemRequest(itemId: itemId))
+            },
+            setAccountSpending: { itemId, accountId, countsAsSpending in
+                let callable: Callable<AccountSpendingRequest, PlaidSyncResult> = Functions.functions().httpsCallable("setAccountSpending")
+                return try await callable.call(AccountSpendingRequest(itemId: itemId, accountId: accountId, countsAsSpending: countsAsSpending))
             }
         )
     }
 
     static var testValue: PlaidClient {
         PlaidClient(
-            createLinkToken: { unimplemented("\(Self.self).createLinkToken", placeholder: "") },
+            createLinkToken: { _ in unimplemented("\(Self.self).createLinkToken", placeholder: "") },
             exchangePublicToken: { _, _ in unimplemented("\(Self.self).exchangePublicToken", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
             syncNow: { unimplemented("\(Self.self).syncNow", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
-            refreshTransactions: { unimplemented("\(Self.self).refreshTransactions") }
+            refreshTransactions: { unimplemented("\(Self.self).refreshTransactions") },
+            listBanks: { unimplemented("\(Self.self).listBanks", placeholder: []) },
+            updateBank: { _ in unimplemented("\(Self.self).updateBank", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
+            setAccountSpending: { _, _, _ in unimplemented("\(Self.self).setAccountSpending", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) }
         )
     }
 }

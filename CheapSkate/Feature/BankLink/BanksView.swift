@@ -1,0 +1,228 @@
+//
+//  BanksView.swift
+//  CheapSkate
+//
+
+import ComposableArchitecture
+import SwiftUI
+
+/// The Banks tab: the connect screen until a bank is linked, then the linked banks and their accounts.
+@Reducer
+struct Banks {
+    @ObservableState
+    struct State: Equatable {
+        /// Nil until the first load finishes, so the connect screen doesn't flash for users who have banks.
+        var banks: [Bank]?
+        var loadFailed = false
+        /// The connect screen shown when no banks are linked.
+        var bankLink = BankLink.State()
+        @Presents var addBank: BankLink.State?
+        @Presents var detail: BankDetail.State?
+    }
+
+    enum Action {
+        case onAppear
+        case refresh
+        case banksResponse(TaskResult<[Bank]>)
+        case addBankButtonTapped
+        case bankTapped(Bank)
+        case bankLink(BankLink.Action)
+        case addBank(PresentationAction<BankLink.Action>)
+        case detail(PresentationAction<BankDetail.Action>)
+    }
+
+    @Dependency(\.plaid) var plaid
+
+    private enum CancelID { case load }
+
+    var body: some ReducerOf<Self> {
+        Scope(state: \.bankLink, action: \.bankLink) {
+            BankLink()
+        }
+        Reduce { state, action in
+            switch action {
+            case .onAppear, .refresh:
+                state.loadFailed = false
+                return .run { send in
+                    await send(.banksResponse(TaskResult { try await plaid.listBanks() }))
+                }
+                .cancellable(id: CancelID.load, cancelInFlight: true)
+            case .banksResponse(.success(let banks)):
+                state.banks = banks
+                // Keep an open bank's screen current, e.g. showing a newly shared account.
+                if let itemId = state.detail?.bank.itemId, let bank = banks.first(where: { $0.itemId == itemId }) {
+                    state.detail?.bank = bank
+                }
+                return .none
+            case .banksResponse(.failure):
+                // Keep any banks already on screen; only an empty screen shows the error.
+                state.loadFailed = true
+                return .none
+            case .addBankButtonTapped:
+                state.addBank = BankLink.State(isSheet: true)
+                return .none
+            case .bankTapped(let bank):
+                state.detail = BankDetail.State(bank: bank)
+                return .none
+            case .bankLink(.delegate(.bankLinked)),
+                .addBank(.presented(.delegate(.bankLinked))),
+                .detail(.presented(.delegate(.bankUpdated))):
+                return .send(.refresh)
+            case .bankLink, .addBank, .detail:
+                return .none
+            }
+        }
+        .ifLet(\.$addBank, action: \.addBank) {
+            BankLink()
+        }
+        .ifLet(\.$detail, action: \.detail) {
+            BankDetail()
+        }
+    }
+}
+
+struct BanksView: View {
+    @Bindable var store: StoreOf<Banks>
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("Banks")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $store.scope(state: \.detail, action: \.detail)) { store in
+                    BankDetailView(store: store)
+                }
+                .toolbar {
+                    if store.banks?.isEmpty == false {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                store.send(.addBankButtonTapped)
+                            } label: {
+                                Image(systemName: "plus")
+                            }
+                            .accessibilityLabel("Add bank")
+                        }
+                    }
+                }
+        }
+        .sheet(item: $store.scope(state: \.addBank, action: \.addBank)) { store in
+            BankLinkView(store: store)
+        }
+        .onAppear {
+            store.send(.onAppear)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let banks = store.banks, !banks.isEmpty {
+            List {
+                ForEach(banks) { bank in
+                    Section(bank.institutionName ?? "Bank") {
+                        // Every row opens its bank, so tapping anywhere on Chase opens Chase.
+                        if let errorCode = bank.errorCode {
+                            bankRow(bank) {
+                                Label(errorMessage(errorCode), systemImage: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                        ForEach(bank.accounts) { account in
+                            bankRow(bank) {
+                                AccountRow(account: account)
+                            }
+                        }
+                    }
+                }
+            }
+            .refreshable {
+                await store.send(.refresh).finish()
+            }
+        } else if store.banks != nil {
+            BankLinkContent(store: store.scope(state: \.bankLink, action: \.bankLink))
+        } else if store.loadFailed {
+            VStack(spacing: 12) {
+                Text("Couldn't load your banks.")
+                    .foregroundStyle(.secondary)
+                Button("Try again") { store.send(.refresh) }
+            }
+        } else {
+            ProgressView()
+        }
+    }
+
+    private func bankRow(_ bank: Bank, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            store.send(.bankTapped(bank))
+        } label: {
+            HStack {
+                label()
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens \(bank.institutionName ?? "this bank")")
+    }
+
+    private func errorMessage(_ errorCode: String) -> String {
+        errorCode == "ITEM_LOGIN_REQUIRED"
+            ? "This bank needs you to sign in again."
+            : "Couldn't reach this bank right now."
+    }
+}
+
+struct AccountRow: View {
+    let account: BankAccount
+
+    private var symbol: String {
+        switch (account.type, account.subtype) {
+        case ("credit", _): "creditcard"
+        case ("loan", "mortgage"): "house"
+        case ("loan", "auto"): "car"
+        case ("loan", "student"): "graduationcap"
+        case ("loan", _): "doc.text"
+        case ("investment", _): "chart.line.uptrend.xyaxis"
+        default: "banknote"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .foregroundStyle(.mint)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.name)
+                if let subtype = account.subtype {
+                    Text(subtype.capitalized)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if let mask = account.mask {
+                Text("••\(mask)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    BanksView(
+        store: Store(initialState: Banks.State(banks: [
+            Bank(itemId: "item_1", institutionName: "Chase", createdAt: 0, accounts: [
+                BankAccount(accountId: "a", name: "Total Checking", mask: "1234", type: "depository", subtype: "checking"),
+                BankAccount(accountId: "b", name: "Sapphire Preferred", mask: "9012", type: "credit", subtype: "credit card"),
+            ]),
+            Bank(itemId: "item_2", institutionName: "Amex", createdAt: 1, accounts: [], errorCode: "ITEM_LOGIN_REQUIRED"),
+        ])) {
+            Banks()
+        }
+    )
+}

@@ -13,17 +13,17 @@ import SwiftUI
 struct AppReducer {
     @ObservableState
     struct State {
-        var expense: Expense.State?
+        var main: MainTabs.State?
         var login: Login.State?
         var onboarding: Onboarding.State?
         @Shared(.appStorage("onboardingComplete")) var onboardingComplete = false
         
         init(
-            expense: Expense.State? = nil,
+            main: MainTabs.State? = nil,
             login: Login.State? = nil,
             onboarding: Onboarding.State? = nil
         ) {
-            self.expense = expense
+            self.main = main
             self.login = login
             self.onboarding = onboarding
         }
@@ -31,7 +31,7 @@ struct AppReducer {
     
     enum Action {
         case onAppear
-        case expense(Expense.Action)
+        case main(MainTabs.Action)
         case login(Login.Action)
         case onboarding(Onboarding.Action)
     }
@@ -43,8 +43,8 @@ struct AppReducer {
           .ifLet(\.login, action: \.login) {
             Login()
           }
-          .ifLet(\.expense, action: \.expense) {
-            Expense()
+          .ifLet(\.main, action: \.main) {
+            MainTabs()
           }
           .ifLet(\.onboarding, action: \.onboarding) {
               Onboarding()
@@ -66,9 +66,9 @@ struct AppReducer {
                     return .none
                 }
                 
-                state.expense = .init()
+                state.main = .init()
                 return .none
-            case .expense(.logoutButtonTapped):
+            case .main(.expense(.logoutButtonTapped)):
                 auth.signOut()
                 state.login = .init()
                 return .none
@@ -78,13 +78,13 @@ struct AppReducer {
                 }
                 
                 state.login = nil
-                state.expense = .init()
+                state.main = .init()
                 return .none
             case .onboarding(.delegate(.skipTapped)),
                 .onboarding(.delegate(.completeTapped)):
                 state.onboardingComplete = true
                 return .send(.onAppear)
-            case .expense,
+            case .main,
                 .login,
                 .onboarding:
                 return .none
@@ -98,8 +98,8 @@ struct AppView: View {
     
     var body: some View {
         Group {
-            if store.login == nil, let expenseStore = store.scope(state: \.expense, action: \.expense) {
-                ExpenseView.init(store: expenseStore)
+            if store.login == nil, let mainStore = store.scope(state: \.main, action: \.main) {
+                MainTabsView(store: mainStore)
             } else if let loginStore = store.scope(state: \.login, action: \.login) {
                 LoginView.init(store: loginStore)
             } else if let onboardingStore = store.scope(state: \.onboarding, action: \.onboarding) {
@@ -110,6 +110,53 @@ struct AppView: View {
             }
         }.onAppear {
             store.send(.onAppear)
+        }
+    }
+}
+
+/// The signed-in app: spending on Home, connected banks on Banks.
+@Reducer
+struct MainTabs {
+    @ObservableState
+    struct State: Equatable {
+        var selectedTab: Tab = .home
+        var expense = Expense.State()
+        var banks = Banks.State()
+    }
+
+    enum Tab: Hashable {
+        case home
+        case banks
+    }
+
+    enum Action: BindableAction {
+        case binding(BindingAction<State>)
+        case expense(Expense.Action)
+        case banks(Banks.Action)
+    }
+
+    var body: some ReducerOf<Self> {
+        BindingReducer()
+        Scope(state: \.expense, action: \.expense) {
+            Expense()
+        }
+        Scope(state: \.banks, action: \.banks) {
+            Banks()
+        }
+    }
+}
+
+struct MainTabsView: View {
+    @Bindable var store: StoreOf<MainTabs>
+
+    var body: some View {
+        TabView(selection: $store.selectedTab) {
+            ExpenseView(store: store.scope(state: \.expense, action: \.expense))
+                .tabItem { Label("Home", systemImage: "house") }
+                .tag(MainTabs.Tab.home)
+            BanksView(store: store.scope(state: \.banks, action: \.banks))
+                .tabItem { Label("Banks", systemImage: "building.columns") }
+                .tag(MainTabs.Tab.banks)
         }
     }
 }

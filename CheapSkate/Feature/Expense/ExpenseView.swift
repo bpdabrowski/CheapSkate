@@ -14,7 +14,6 @@ struct Expense {
     @Reducer
     enum Destination {
         case expenseHistory(ExpenseHistory)
-        case bankLink(BankLink)
     }
 
     @ObservableState
@@ -68,7 +67,6 @@ struct Expense {
         case observeExpenses
         case expensesUpdated([ExpenseData])
         case logoutButtonTapped
-        case connectBankButtonTapped
         case expenseChart(ExpenseChart.Action)
         case expenseSummary(ExpenseSummary.Action)
         case destination(PresentationAction<Destination.Action>)
@@ -136,9 +134,6 @@ struct Expense {
                 expenses[index] = expense
                 state.setExpenses(expenses)
                 return updateWidget(state.chartData)
-            case .connectBankButtonTapped:
-                state.destination = .bankLink(BankLink.State())
-                return .none
             case .destination:
                 return .none
             }
@@ -164,11 +159,6 @@ struct ExpenseView: View {
                                 .aspectRatio(contentMode: .fill)
                                 .frame(width: 34, height: 34)
                                 .frame(maxWidth: .infinity)
-                            Button(action: { store.send(.connectBankButtonTapped) }) {
-                              Image(systemName: "building.columns")
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityLabel("Connect bank")
                             Button(action: { store.send(.logoutButtonTapped) }) {
                               Image(systemName: "rectangle.portrait.and.arrow.right")
                             }.frame(maxWidth: .infinity, alignment: .trailing)
@@ -196,9 +186,6 @@ struct ExpenseView: View {
             }
             .navigationDestination(item: $store.scope(state: \.destination?.expenseHistory, action: \.destination.expenseHistory)) { store in
                 ExpenseHistoryView(store: store)
-            }
-            .sheet(item: $store.scope(state: \.destination?.bankLink, action: \.destination.bankLink)) { store in
-                BankLinkView(store: store)
             }
         }.onAppear {
             store.send(.onAppear)
