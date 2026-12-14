@@ -28,7 +28,7 @@ struct PlaidClient: Sendable {
     var updateBank: @Sendable (_ itemId: String) async throws -> PlaidSyncResult
     /// Sets whether an account's transactions become expenses; the backend imports or deletes its past ones to match.
     var setAccountSpending: @Sendable (_ itemId: String, _ accountId: String, _ countsAsSpending: Bool) async throws -> PlaidSyncResult
-    /// Recurring charges from the last 3 months on every account tracked in Subs, biggest first.
+    /// Recurring charges and income from the last 3 months on every account tracked in Subs, biggest first.
     var listSubscriptions: @Sendable () async throws -> SubscriptionsResult
     /// Sets whether an account's recurring charges show in Subs.
     var setAccountSubscriptions: @Sendable (_ itemId: String, _ accountId: String, _ tracksSubscriptions: Bool) async throws -> Void
@@ -127,7 +127,7 @@ extension PlaidClient: DependencyKey {
             listBanks: { unimplemented("\(Self.self).listBanks", placeholder: []) },
             updateBank: { _ in unimplemented("\(Self.self).updateBank", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
             setAccountSpending: { _, _, _ in unimplemented("\(Self.self).setAccountSpending", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
-            listSubscriptions: { unimplemented("\(Self.self).listSubscriptions", placeholder: SubscriptionsResult(subscriptions: [], unavailableBanks: [])) },
+            listSubscriptions: { unimplemented("\(Self.self).listSubscriptions", placeholder: SubscriptionsResult(subscriptions: [], income: [], unavailableBanks: [])) },
             setAccountSubscriptions: { _, _, _ in unimplemented("\(Self.self).setAccountSubscriptions") }
         )
     }

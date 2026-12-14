@@ -159,7 +159,7 @@ struct BankDetailView: View {
                 } header: {
                     Text("Shared accounts")
                 } footer: {
-                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nSubs: recurring charges show up in the Subs tab.")
+                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nSubs: recurring charges and income show up in the Subs tab.")
                 }
             }
 

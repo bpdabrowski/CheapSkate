@@ -5,7 +5,8 @@
 
 import Foundation
 
-/// A recurring charge Plaid detected on one of the user's tracked accounts, e.g. a monthly Netflix charge.
+/// A recurring charge or income Plaid detected on one of the user's tracked accounts, e.g. a monthly Netflix
+/// charge or a paycheck. Amounts are positive either way.
 struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     var streamId: String
     var itemId: String
@@ -73,6 +74,9 @@ struct UnavailableBank: Equatable, Decodable, Sendable {
 }
 
 struct SubscriptionsResult: Equatable, Decodable, Sendable {
+    /// Money going out: subscriptions and bills.
     var subscriptions: [Subscription]
+    /// Money coming in: paychecks, interest, and other deposits.
+    var income: [Subscription]
     var unavailableBanks: [UnavailableBank]
 }

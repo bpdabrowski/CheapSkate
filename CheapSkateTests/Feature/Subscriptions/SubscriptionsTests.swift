@@ -21,7 +21,7 @@ private func subscription(_ name: String, frequency: String = "MONTHLY", amount:
 @Suite(.serialized)
 struct SubscriptionsTests {
     @Test func loadsOnAppear() async {
-        let result = SubscriptionsResult(subscriptions: [subscription("Netflix", amount: 15.49)], unavailableBanks: [])
+        let result = SubscriptionsResult(subscriptions: [subscription("Netflix", amount: 15.49)], income: [], unavailableBanks: [])
         let store = TestStore(initialState: Subscriptions.State()) {
             Subscriptions()
         } withDependencies: {
@@ -36,7 +36,7 @@ struct SubscriptionsTests {
 
     @Test func loadFailureThenRetry() async {
         let fails = LockIsolated(true)
-        let result = SubscriptionsResult(subscriptions: [], unavailableBanks: [])
+        let result = SubscriptionsResult(subscriptions: [], income: [], unavailableBanks: [])
         let store = TestStore(initialState: Subscriptions.State()) {
             Subscriptions()
         } withDependencies: {
@@ -67,10 +67,30 @@ struct SubscriptionsTests {
                 subscription("Cleaner", frequency: "WEEKLY", amount: 30),
                 subscription("Mystery", frequency: "UNKNOWN", amount: 99),
             ],
+            income: [],
             unavailableBanks: []
         ))
 
         // 15 + 120/12 + 30 * 52/12; the unknown-frequency charge is left out.
         #expect(abs(state.monthlyTotal - 155) < 0.001)
+    }
+
+    @Test func switchingToIncomeShowsIncomeAndItsTotal() async {
+        let paycheck = subscription("Acme Payroll", frequency: "BIWEEKLY", amount: 2400)
+        let store = TestStore(initialState: Subscriptions.State(result: SubscriptionsResult(
+            subscriptions: [subscription("Netflix", amount: 15)],
+            income: [paycheck],
+            unavailableBanks: []
+        ))) {
+            Subscriptions()
+        }
+
+        #expect(store.state.monthlyTotal == 15)
+        await store.send(.binding(.set(\.kind, .income))) {
+            $0.kind = .income
+        }
+        #expect(store.state.shown == [paycheck])
+        // A biweekly 2,400 paycheck is 2,400 * 26 / 12 = 5,200 a month.
+        #expect(abs(store.state.monthlyTotal - 5200) < 0.001)
     }
 }
