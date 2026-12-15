@@ -136,7 +136,7 @@ struct BankDetailView: View {
             if !store.bank.accounts.isEmpty {
                 Section {
                     ForEach(store.bank.accounts) { account in
-                        VStack(spacing: 10) {
+                        VStack(spacing: 16) {
                             AccountRow(account: account)
                             Toggle("Spending", isOn: Binding(
                                 get: { account.countsAsSpending },
@@ -151,6 +151,7 @@ struct BankDetailView: View {
                         }
                         .font(.subheadline)
                         .tint(.mint)
+                        .padding(.vertical, 6)
                     }
                     if let settingError = store.settingError {
                         Text(settingError)
