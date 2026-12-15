@@ -133,6 +133,7 @@ struct MainTabs {
 
     enum Action: BindableAction {
         case binding(BindingAction<State>)
+        case onAppear
         case expense(Expense.Action)
         case subscriptions(Subscriptions.Action)
         case banks(Banks.Action)
@@ -148,6 +149,22 @@ struct MainTabs {
         }
         Scope(state: \.banks, action: \.banks) {
             Banks()
+        }
+        // Home's Net card needs Subs' recurring list, and Subs' needs Home's expenses, so each gets a copy.
+        Reduce { state, action in
+            switch action {
+            case .onAppear:
+                // Load Subs now so Home's Net card fills in without visiting the Subs tab first.
+                return .send(.subscriptions(.refresh))
+            case .subscriptions:
+                state.expense.recurring = state.subscriptions.result
+                return .none
+            case .expense:
+                state.subscriptions.monthExpenses = state.expense.chartData
+                return .none
+            case .binding, .banks:
+                return .none
+            }
         }
     }
 }
@@ -166,6 +183,9 @@ struct MainTabsView: View {
             BanksView(store: store.scope(state: \.banks, action: \.banks))
                 .tabItem { Label("Banks", systemImage: "building.columns") }
                 .tag(MainTabs.Tab.banks)
+        }
+        .onAppear {
+            store.send(.onAppear)
         }
     }
 }

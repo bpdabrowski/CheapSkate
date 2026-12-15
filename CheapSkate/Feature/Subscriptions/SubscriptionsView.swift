@@ -22,6 +22,8 @@ struct Subscriptions {
         @Presents var detail: StreamDetail.State?
         @Presents var addItem: AddManualItem.State?
         var deleteError: String?
+        /// This month's Home expenses, for the Net card.
+        var monthExpenses: [ExpenseData] = []
 
         /// The group's charges the user hasn't hidden.
         func items(in group: Group) -> [Subscription] {
@@ -261,6 +263,7 @@ struct SubscriptionsView: View {
         if let result = store.result {
             ScrollView {
                 VStack(spacing: 16) {
+                    NetCard(summary: NetSummary(recurring: result, monthExpenses: store.monthExpenses))
                     ForEach(result.unavailableBanks, id: \.itemId) { bank in
                         Label(
                             "Couldn't load \(bank.institutionName ?? "a bank"). Check it in the Banks tab.",

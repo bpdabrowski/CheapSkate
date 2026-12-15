@@ -184,6 +184,26 @@ struct SubscriptionsTests {
             $0.result = result
         }
     }
+
+    // Loads Subs through MainTabs, so it lives in this serialized suite with the other tests that load.
+    @Test func homeGetsSubsAndSubsGetsHomeExpenses() async {
+        let result = SubscriptionsResult(subscriptions: [subscription("Spotify", amount: 18.99)], bills: [], income: [], unavailableBanks: [])
+        let coffee = ExpenseData(category: .food, amount: 6.25, date: Date().timeIntervalSince1970, remoteId: "plaid_coffee")
+        let store = TestStore(initialState: MainTabs.State()) {
+            MainTabs()
+        } withDependencies: {
+            $0.plaid.listSubscriptions = { result }
+            $0.widget.update = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.onAppear)
+        await store.receive(\.subscriptions.response.success)
+        #expect(store.state.expense.recurring == result)
+
+        await store.send(.expense(.expensesUpdated([coffee])))
+        #expect(store.state.subscriptions.monthExpenses == [coffee])
+    }
 }
 
 @MainActor
@@ -340,5 +360,42 @@ struct ManualItemTests {
         }
         await store.receive(\.deleteResponse)
         #expect(store.state.items(in: .subscriptions) == [netflix])
+    }
+}
+
+struct NetSummaryTests {
+    @Test func subtractsEverythingUpFrontAndOnlyOtherSpendingAsItHappens() {
+        var paycheck = subscription("Ford payroll", frequency: "BIWEEKLY", amount: 2400)
+        paycheck.expenseKeys = []
+        var spotify = subscription("Spotify", amount: 18.99)
+        spotify.expenseKeys = ["plaid_sp_1"]
+        var inNOut = subscription("In-N-Out", amount: 25.75)
+        inNOut.hidden = true
+        inNOut.expenseKeys = ["plaid_inn_1"]
+        let mortgage = subscription("Mortgage", amount: 1283.77)
+        var rent = subscription("Rent", amount: 5470)
+        rent.manual = true
+
+        let summary = NetSummary(
+            recurring: SubscriptionsResult(
+                subscriptions: [spotify, inNOut],
+                bills: [mortgage, rent],
+                income: [paycheck],
+                unavailableBanks: []
+            ),
+            monthExpenses: [
+                // Spotify's charge is already in Subscriptions, so it isn't counted again.
+                ExpenseData(category: .misc, amount: 18.99, remoteId: "plaid_sp_1"),
+                // In-N-Out is hidden, so it's ordinary spending.
+                ExpenseData(category: .food, amount: 25.75, remoteId: "plaid_inn_1"),
+                ExpenseData(category: .food, amount: 6.25, remoteId: "plaid_coffee"),
+            ]
+        )
+
+        #expect(abs(summary.income - 5200) < 0.001)
+        #expect(abs(summary.bills - 6753.77) < 0.001)
+        #expect(abs(summary.subscriptions - 18.99) < 0.001)
+        #expect(abs(summary.otherSpending - 32.00) < 0.001)
+        #expect(abs(summary.net - (5200 - 6753.77 - 18.99 - 32.00)) < 0.001)
     }
 }

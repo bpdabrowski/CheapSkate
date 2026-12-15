@@ -33,6 +33,9 @@ struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     var hidden = false
     /// The user added it by hand; `streamId` is the manual item's id, and it has no Plaid payments to list.
     var manual = false
+    /// For money going out: the `remoteId`s of the Home expenses that are this charge's payments, so Net doesn't
+    /// count them again on top of the charge itself.
+    var expenseKeys: [String] = []
 
     var id: String { streamId }
 
