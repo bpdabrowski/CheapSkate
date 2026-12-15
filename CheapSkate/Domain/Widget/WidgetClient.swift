@@ -10,6 +10,8 @@ import WidgetKit
 struct WidgetClient: Sendable {
     /// Saves the month's expenses for the widget and asks WidgetKit to redraw it.
     var update: @Sendable ([ExpenseData]) -> Void
+    /// Saves Net's recurring part for the widget and asks WidgetKit to redraw it.
+    var updateNet: @Sendable (NetBasis?) -> Void
     /// Removes the saved expenses so a signed-out user's spending isn't left on the home screen.
     var clear: @Sendable () -> Void
 }
@@ -19,6 +21,10 @@ extension WidgetClient: DependencyKey {
         WidgetClient(
             update: { expenses in
                 ExpenseSnapshot.save(expenses)
+                WidgetCenter.shared.reloadTimelines(ofKind: ExpenseSnapshot.widgetKind)
+            },
+            updateNet: { basis in
+                ExpenseSnapshot.saveNetBasis(basis)
                 WidgetCenter.shared.reloadTimelines(ofKind: ExpenseSnapshot.widgetKind)
             },
             clear: {
@@ -31,6 +37,7 @@ extension WidgetClient: DependencyKey {
     static var testValue: WidgetClient {
         WidgetClient(
             update: { _ in unimplemented("\(Self.self).update") },
+            updateNet: { _ in unimplemented("\(Self.self).updateNet") },
             clear: { unimplemented("\(Self.self).clear") }
         )
     }

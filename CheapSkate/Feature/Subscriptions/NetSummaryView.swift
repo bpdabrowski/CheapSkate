@@ -20,15 +20,27 @@ struct NetSummary: Equatable {
     }
 
     init(recurring: SubscriptionsResult, monthExpenses: [ExpenseData]) {
-        let monthly = { (items: [Subscription]) in
-            items.filter { !$0.hidden }.compactMap(\.monthlyAmount).reduce(0, +)
-        }
-        income = monthly(recurring.income)
-        bills = monthly(recurring.bills)
-        subscriptions = monthly(recurring.subscriptions)
+        income = recurring.monthlyTotal(of: \.income)
+        bills = recurring.monthlyTotal(of: \.bills)
+        subscriptions = recurring.monthlyTotal(of: \.subscriptions)
+        otherSpending = NetBasis(recurring: recurring).otherSpending(in: monthExpenses)
+    }
+}
 
-        let alreadyCounted = Set((recurring.bills + recurring.subscriptions).filter { !$0.hidden }.flatMap(\.expenseKeys))
-        otherSpending = monthExpenses.filter { !alreadyCounted.contains($0.remoteId ?? "") }.sum
+extension NetBasis {
+    /// The widget's copy of Net's recurring part, so its Net matches the app's card.
+    init(recurring result: SubscriptionsResult) {
+        self.init(
+            recurring: result.monthlyTotal(of: \.income) - result.monthlyTotal(of: \.bills) - result.monthlyTotal(of: \.subscriptions),
+            alreadyCounted: Set((result.bills + result.subscriptions).filter { !$0.hidden }.flatMap(\.expenseKeys))
+        )
+    }
+}
+
+private extension SubscriptionsResult {
+    /// A list's charges spread over a month, hidden ones and unknown frequencies left out.
+    func monthlyTotal(of list: KeyPath<SubscriptionsResult, [Subscription]>) -> Double {
+        self[keyPath: list].filter { !$0.hidden }.compactMap(\.monthlyAmount).reduce(0, +)
     }
 }
 

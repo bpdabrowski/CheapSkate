@@ -12,33 +12,46 @@ import WidgetKit
 struct ExpenseEntry: TimelineEntry {
     let date: Date
     let expenses: [ExpenseData]
+    /// Net this month, matching the app's card. Nil until the app has loaded Cash Flow once.
+    var net: Double?
 }
 
 struct ExpenseProvider: TimelineProvider {
     func placeholder(in context: Context) -> ExpenseEntry {
-        ExpenseEntry(date: .now, expenses: .sample)
+        ExpenseEntry(date: .now, expenses: .sample, net: .sampleNet)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (ExpenseEntry) -> Void) {
         let expenses = Self.expenses(inMonthOf: .now)
+        let net = Self.net(of: expenses)
         // The widget gallery shows sample spending until there's real spending to show.
-        completion(ExpenseEntry(date: .now, expenses: context.isPreview && expenses.isEmpty ? .sample : expenses))
+        if context.isPreview && expenses.isEmpty {
+            completion(ExpenseEntry(date: .now, expenses: .sample, net: net ?? .sampleNet))
+        } else {
+            completion(ExpenseEntry(date: .now, expenses: expenses, net: net))
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ExpenseEntry>) -> Void) {
         let now = Date.now
         let expenses = Self.expenses(inMonthOf: now)
+        let net = Self.net(of: expenses)
         let nextMonth = now.endOfMonth.addingTimeInterval(1)
         // The app reloads the widget whenever expenses change, so the scheduled changes are only the chart growing
         // by a day each midnight, then the new month's empty chart, which asks for a fresh timeline for that month.
-        var entries = [ExpenseEntry(date: now, expenses: expenses)]
+        var entries = [ExpenseEntry(date: now, expenses: expenses, net: net)]
         var midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
         while midnight < nextMonth {
-            entries.append(ExpenseEntry(date: midnight, expenses: expenses))
+            entries.append(ExpenseEntry(date: midnight, expenses: expenses, net: net))
             midnight = Calendar.current.date(byAdding: .day, value: 1, to: midnight)!
         }
-        entries.append(ExpenseEntry(date: nextMonth, expenses: []))
+        // A new month starts with nothing spent, so Net is back to just its recurring part.
+        entries.append(ExpenseEntry(date: nextMonth, expenses: [], net: Self.net(of: [])))
         completion(Timeline(entries: entries, policy: .atEnd))
+    }
+
+    private static func net(of monthExpenses: [ExpenseData]) -> Double? {
+        ExpenseSnapshot.loadNetBasis()?.net(monthExpenses: monthExpenses)
     }
 
     private static func expenses(inMonthOf date: Date) -> [ExpenseData] {
@@ -61,10 +74,15 @@ struct ExpenseChartWidgetView: View {
         }
     }
 
-    /// Small sizes, including StandBy, only have room for the month's total and category totals.
+    /// Small sizes, including StandBy, only have room for the month's total, category totals, and Net. The total
+    /// stays the biggest thing on it.
     private var totalView: some View {
         VStack(alignment: .leading) {
-            monthBadge(size: 44)
+            HStack(alignment: .top) {
+                monthBadge(size: 44)
+                Spacer()
+                skateIcon(size: 26)
+            }
             Spacer()
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
                 GridRow {
@@ -76,6 +94,11 @@ struct ExpenseChartWidgetView: View {
                     categoryTotal(.misc)
                 }
             }
+            if let net = entry.net {
+                netLabel(net)
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.top, 2)
+            }
             Text(entry.expenses.sum.currency)
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundColor(.gray)
@@ -83,6 +106,28 @@ struct ExpenseChartWidgetView: View {
                 .minimumScaleFactor(0.5)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "Net $1,234", green when there's money left this month and red when there isn't.
+    private func netLabel(_ net: Double) -> some View {
+        HStack(spacing: 4) {
+            Text("Net")
+                .foregroundColor(.gray)
+            Text(net.currency)
+                .foregroundColor(net < 0 ? .red : .green)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Net this month \(net.currency)")
+    }
+
+    private func skateIcon(size: CGFloat) -> some View {
+        Image("roller-skate")
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 
     /// Uses an icon rather than a colored dot, since StandBy and tinted home screens draw everything in one color.
@@ -130,12 +175,18 @@ struct ExpenseChartWidgetView: View {
 
     private var chartView: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // Net shares the header row, so the chart keeps all of its height.
             HStack {
                 monthBadge(size: 28)
                 Text(entry.expenses.sum.currency)
                     .foregroundColor(.gray)
                     .lineLimit(1)
                 Spacer()
+                if let net = entry.net {
+                    netLabel(net)
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                skateIcon(size: 24)
             }
 
             Chart {
@@ -232,6 +283,11 @@ struct ExpenseChartWidget: Widget {
     }
 }
 
+private extension Double {
+    /// Net for the widget gallery and placeholder.
+    static let sampleNet = 1_250.0
+}
+
 private extension Array where Element == ExpenseData {
     /// A few expenses spread across the current month so far, for the widget gallery and placeholder.
     static var sample: [ExpenseData] {
@@ -250,12 +306,12 @@ private extension Array where Element == ExpenseData {
 #Preview(as: .systemMedium) {
     ExpenseChartWidget()
 } timeline: {
-    ExpenseEntry(date: .now, expenses: .sample)
-    ExpenseEntry(date: .now, expenses: [])
+    ExpenseEntry(date: .now, expenses: .sample, net: .sampleNet)
+    ExpenseEntry(date: .now, expenses: [], net: -320)
 }
 
 #Preview(as: .systemSmall) {
     ExpenseChartWidget()
 } timeline: {
-    ExpenseEntry(date: .now, expenses: .sample)
+    ExpenseEntry(date: .now, expenses: .sample, net: .sampleNet)
 }

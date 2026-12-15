@@ -120,6 +120,8 @@ struct MainTabs {
     @ObservableState
     struct State: Equatable {
         var selectedTab: Tab = .expenses
+        /// What the widget last got for Net, so it's only redrawn when Net's recurring part changes.
+        var widgetNetBasis: NetBasis?
         var expense = Expense.State()
         var subscriptions = Subscriptions.State()
         var banks = Banks.State()
@@ -138,6 +140,8 @@ struct MainTabs {
         case subscriptions(Subscriptions.Action)
         case banks(Banks.Action)
     }
+
+    @Dependency(\.widget) var widget
 
     var body: some ReducerOf<Self> {
         BindingReducer()
@@ -158,7 +162,10 @@ struct MainTabs {
                 return .send(.subscriptions(.refresh))
             case .subscriptions:
                 state.expense.recurring = state.subscriptions.result
-                return .none
+                let basis = state.subscriptions.result.map(NetBasis.init(recurring:))
+                guard basis != state.widgetNetBasis else { return .none }
+                state.widgetNetBasis = basis
+                return .run { _ in widget.updateNet(basis) }
             case .expense:
                 state.subscriptions.monthExpenses = state.expense.chartData
                 return .none
