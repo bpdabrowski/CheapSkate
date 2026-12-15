@@ -143,7 +143,7 @@ struct BankDetailView: View {
                                 set: { store.send(.spendingToggled(accountId: account.accountId, countsAsSpending: $0)) }
                             ))
                             .disabled(store.savingSpendingIds.contains(account.accountId))
-                            Toggle("Subs", isOn: Binding(
+                            Toggle("Cash Flow", isOn: Binding(
                                 get: { account.tracksSubscriptions },
                                 set: { store.send(.subscriptionsToggled(accountId: account.accountId, tracksSubscriptions: $0)) }
                             ))
@@ -159,7 +159,7 @@ struct BankDetailView: View {
                 } header: {
                     Text("Shared accounts")
                 } footer: {
-                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nSubs: recurring charges and income show up in the Subs tab.")
+                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nCash Flow: recurring charges and income show up in the Cash Flow tab.")
                 }
             }
 

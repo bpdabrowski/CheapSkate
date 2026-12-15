@@ -114,20 +114,20 @@ struct AppView: View {
     }
 }
 
-/// The signed-in app: spending on Home, recurring charges on Subs, connected banks on Banks.
+/// The signed-in app: spending on Expenses, recurring income and charges on Cash Flow, connected banks on Banks.
 @Reducer
 struct MainTabs {
     @ObservableState
     struct State: Equatable {
-        var selectedTab: Tab = .home
+        var selectedTab: Tab = .expenses
         var expense = Expense.State()
         var subscriptions = Subscriptions.State()
         var banks = Banks.State()
     }
 
     enum Tab: Hashable {
-        case home
-        case subscriptions
+        case expenses
+        case cashFlow
         case banks
     }
 
@@ -150,11 +150,11 @@ struct MainTabs {
         Scope(state: \.banks, action: \.banks) {
             Banks()
         }
-        // Home's Net card needs Subs' recurring list, and Subs' needs Home's expenses, so each gets a copy.
+        // The Expenses tab's Net card needs Cash Flow's recurring list, and Cash Flow's needs the expenses, so each gets a copy.
         Reduce { state, action in
             switch action {
             case .onAppear:
-                // Load Subs now so Home's Net card fills in without visiting the Subs tab first.
+                // Load Cash Flow now so the Expenses tab's Net card fills in without visiting Cash Flow first.
                 return .send(.subscriptions(.refresh))
             case .subscriptions:
                 state.expense.recurring = state.subscriptions.result
@@ -175,11 +175,11 @@ struct MainTabsView: View {
     var body: some View {
         TabView(selection: $store.selectedTab) {
             ExpenseView(store: store.scope(state: \.expense, action: \.expense))
-                .tabItem { Label("Home", systemImage: "house") }
-                .tag(MainTabs.Tab.home)
+                .tabItem { Label("Expenses", systemImage: "creditcard") }
+                .tag(MainTabs.Tab.expenses)
             SubscriptionsView(store: store.scope(state: \.subscriptions, action: \.subscriptions))
-                .tabItem { Label("Subs", systemImage: "repeat") }
-                .tag(MainTabs.Tab.subscriptions)
+                .tabItem { Label("Cash Flow", systemImage: "arrow.left.arrow.right") }
+                .tag(MainTabs.Tab.cashFlow)
             BanksView(store: store.scope(state: \.banks, action: \.banks))
                 .tabItem { Label("Banks", systemImage: "building.columns") }
                 .tag(MainTabs.Tab.banks)

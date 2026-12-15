@@ -144,7 +144,7 @@ struct AddManualItemView: View {
                         .foregroundStyle(.red)
                 }
             }
-            .navigationTitle("Add to Subs")
+            .navigationTitle("Add to Cash Flow")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

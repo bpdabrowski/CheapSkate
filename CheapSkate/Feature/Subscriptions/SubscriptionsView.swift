@@ -211,11 +211,11 @@ extension Subscriptions.Group {
     var emptyText: String {
         switch self {
         case .income:
-            "No recurring income in the last 3 months. Turn on Subs for the account your pay goes into in the Banks tab."
+            "No recurring income in the last 3 months. Turn on Cash Flow for the account your pay goes into in the Banks tab."
         case .subscriptions:
-            "No subscriptions in the last 3 months. Turn on Subs for an account in the Banks tab to track it here."
+            "No subscriptions in the last 3 months. Turn on Cash Flow for an account in the Banks tab to track it here."
         case .bills:
-            "No bills in the last 3 months. Turn on Subs for the account you pay bills from in the Banks tab."
+            "No bills in the last 3 months. Turn on Cash Flow for the account you pay bills from in the Banks tab."
         }
     }
 
@@ -234,7 +234,7 @@ struct SubscriptionsView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Subs")
+                .navigationTitle("Cash Flow")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(item: $store.openGroup) { group in
                     SubscriptionGroupView(store: store, group: group)
@@ -284,7 +284,7 @@ struct SubscriptionsView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Text("Recurring charges and income from the last 3 months on accounts with Subs turned on, plus anything you add with +.")
+                    Text("Recurring charges and income from the last 3 months on accounts with Cash Flow turned on, plus anything you add with +.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,7 +296,7 @@ struct SubscriptionsView: View {
             }
         } else if store.loadFailed {
             VStack(spacing: 12) {
-                Text("Couldn't load your subscriptions.")
+                Text("Couldn't load your cash flow.")
                     .foregroundStyle(.secondary)
                 Button("Try again") { store.send(.refresh) }
             }
