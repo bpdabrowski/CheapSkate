@@ -34,6 +34,12 @@ struct PlaidClient: Sendable {
     var setAccountSubscriptions: @Sendable (_ itemId: String, _ accountId: String, _ tracksSubscriptions: Bool) async throws -> Void
     /// Hides a recurring charge from Subs, or shows it again.
     var setStreamHidden: @Sendable (_ itemId: String, _ streamId: String, _ hidden: Bool) async throws -> Void
+    /// Every payment or deposit Plaid has in a recurring charge, newest first.
+    var listStreamTransactions: @Sendable (_ itemId: String, _ streamId: String) async throws -> [StreamTransaction]
+    /// Adds a recurring item to Subs by hand. `group` is income, subscription, or bill; `frequency` is MONTHLY etc.
+    var addManualItem: @Sendable (_ group: String, _ name: String, _ amount: Double, _ frequency: String) async throws -> Void
+    /// Deletes a manual item from Subs.
+    var deleteManualItem: @Sendable (_ id: String) async throws -> Void
 }
 
 private struct EmptyRequest: Encodable {}
@@ -71,6 +77,30 @@ private struct StreamHiddenRequest: Encodable {
     var itemId: String
     var streamId: String
     var hidden: Bool
+}
+
+private struct StreamRequest: Encodable {
+    var itemId: String
+    var streamId: String
+}
+
+private struct StreamTransactionsResponse: Decodable {
+    var transactions: [StreamTransaction]
+}
+
+private struct ManualItemRequest: Encodable {
+    var group: String
+    var name: String
+    var amount: Double
+    var frequency: String
+}
+
+private struct ManualItemIdRequest: Encodable {
+    var id: String
+}
+
+private struct ManualItemIdResponse: Decodable {
+    var id: String
 }
 
 private struct EmptyResponse: Decodable {}
@@ -126,6 +156,18 @@ extension PlaidClient: DependencyKey {
             setStreamHidden: { itemId, streamId, hidden in
                 let callable: Callable<StreamHiddenRequest, EmptyResponse> = Functions.functions().httpsCallable("setStreamHidden")
                 _ = try await callable.call(StreamHiddenRequest(itemId: itemId, streamId: streamId, hidden: hidden))
+            },
+            listStreamTransactions: { itemId, streamId in
+                let callable: Callable<StreamRequest, StreamTransactionsResponse> = Functions.functions().httpsCallable("listStreamTransactions")
+                return try await callable.call(StreamRequest(itemId: itemId, streamId: streamId)).transactions
+            },
+            addManualItem: { group, name, amount, frequency in
+                let callable: Callable<ManualItemRequest, ManualItemIdResponse> = Functions.functions().httpsCallable("addManualItem")
+                _ = try await callable.call(ManualItemRequest(group: group, name: name, amount: amount, frequency: frequency))
+            },
+            deleteManualItem: { id in
+                let callable: Callable<ManualItemIdRequest, EmptyResponse> = Functions.functions().httpsCallable("deleteManualItem")
+                _ = try await callable.call(ManualItemIdRequest(id: id))
             }
         )
     }
@@ -141,7 +183,10 @@ extension PlaidClient: DependencyKey {
             setAccountSpending: { _, _, _ in unimplemented("\(Self.self).setAccountSpending", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
             listSubscriptions: { unimplemented("\(Self.self).listSubscriptions", placeholder: SubscriptionsResult(subscriptions: [], bills: [], income: [], unavailableBanks: [])) },
             setAccountSubscriptions: { _, _, _ in unimplemented("\(Self.self).setAccountSubscriptions") },
-            setStreamHidden: { _, _, _ in unimplemented("\(Self.self).setStreamHidden") }
+            setStreamHidden: { _, _, _ in unimplemented("\(Self.self).setStreamHidden") },
+            listStreamTransactions: { _, _ in unimplemented("\(Self.self).listStreamTransactions", placeholder: []) },
+            addManualItem: { _, _, _, _ in unimplemented("\(Self.self).addManualItem") },
+            deleteManualItem: { _ in unimplemented("\(Self.self).deleteManualItem") }
         )
     }
 }

@@ -21,6 +21,8 @@ struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     var frequency: String
     var averageAmount: Double
     var lastAmount: Double
+    /// YYYY-MM-DD of the earliest charge Plaid has.
+    var firstDate: String?
     /// YYYY-MM-DD.
     var lastDate: String
     /// YYYY-MM-DD, when Plaid can predict it.
@@ -29,6 +31,8 @@ struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     var status: String
     /// The user hid it, e.g. a regular restaurant that isn't a subscription. Left out of lists and totals.
     var hidden = false
+    /// The user added it by hand; `streamId` is the manual item's id, and it has no Plaid payments to list.
+    var manual = false
 
     var id: String { streamId }
 
@@ -56,17 +60,39 @@ struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     }
 
     var nextDate: Date? {
-        predictedNextDate.flatMap(Self.dayFormatter.date)
+        predictedNextDate.flatMap(plaidDayFormatter.date)
     }
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
+    var since: Date? {
+        firstDate.flatMap(plaidDayFormatter.date)
+    }
 }
+
+/// One payment or deposit in a recurring charge, newest first on its detail screen.
+struct StreamTransaction: Equatable, Decodable, Identifiable, Sendable {
+    var transactionId: String
+    /// YYYY-MM-DD it posted.
+    var date: String
+    /// Positive either way the money moved.
+    var amount: Double
+    var name: String
+    var pending: Bool
+
+    var id: String { transactionId }
+
+    var day: Date? {
+        plaidDayFormatter.date(from: date)
+    }
+}
+
+/// Parses Plaid's YYYY-MM-DD dates.
+private let plaidDayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter
+}()
 
 /// A bank whose recurring charges couldn't be loaded, e.g. because its login expired.
 struct UnavailableBank: Equatable, Decodable, Sendable {

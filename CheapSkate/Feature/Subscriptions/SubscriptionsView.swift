@@ -18,6 +18,10 @@ struct Subscriptions {
         /// The group whose charges are showing, if a card was tapped.
         var openGroup: Group?
         var hideError: String?
+        /// The charge whose payments are showing, if one was tapped in a group's list.
+        @Presents var detail: StreamDetail.State?
+        @Presents var addItem: AddManualItem.State?
+        var deleteError: String?
 
         /// The group's charges the user hasn't hidden.
         func items(in group: Group) -> [Subscription] {
@@ -34,6 +38,15 @@ struct Subscriptions {
             case .subscriptions: result?.subscriptions ?? []
             case .bills: result?.bills ?? []
             }
+        }
+
+        /// Takes a manual item out of whichever list it's on.
+        mutating func remove(streamId: String) {
+            guard var result else { return }
+            for keyPath in [\SubscriptionsResult.subscriptions, \.bills, \.income] {
+                result[keyPath: keyPath].removeAll { $0.streamId == streamId }
+            }
+            self.result = result
         }
 
         /// Marks a charge hidden or shown wherever it's listed.
@@ -67,6 +80,12 @@ struct Subscriptions {
         case refresh
         case response(TaskResult<SubscriptionsResult>)
         case groupTapped(Group)
+        case streamTapped(Subscription, isIncome: Bool)
+        case detail(PresentationAction<StreamDetail.Action>)
+        case addButtonTapped(Group)
+        case addItem(PresentationAction<AddManualItem.Action>)
+        case deleteTapped(Subscription)
+        case deleteResponse(TaskResult<Void>)
         case hiddenToggled(Subscription, hidden: Bool)
         case hiddenResponse(streamId: String, hidden: Bool, TaskResult<Void>)
     }
@@ -98,6 +117,36 @@ struct Subscriptions {
             case .groupTapped(let group):
                 state.openGroup = group
                 return .none
+            case let .streamTapped(subscription, isIncome):
+                state.detail = StreamDetail.State(subscription: subscription, isIncome: isIncome)
+                return .none
+            case .detail(.presented(.delegate(.deleteTapped))):
+                guard let subscription = state.detail?.subscription else { return .none }
+                return .send(.deleteTapped(subscription))
+            case .detail:
+                return .none
+            case .addButtonTapped(let group):
+                state.addItem = AddManualItem.State(group: group)
+                return .none
+            case .addItem(.presented(.delegate(.saved))):
+                return .send(.refresh)
+            case .addItem:
+                return .none
+            case .deleteTapped(let subscription):
+                // Gone right away; a failed delete reloads the list to bring it back.
+                state.remove(streamId: subscription.streamId)
+                if state.detail?.subscription.streamId == subscription.streamId {
+                    state.detail = nil
+                }
+                state.deleteError = nil
+                return .run { send in
+                    await send(.deleteResponse(TaskResult { try await plaid.deleteManualItem(subscription.streamId) }))
+                }
+            case .deleteResponse(.success):
+                return .none
+            case .deleteResponse(.failure):
+                state.deleteError = "Couldn't delete that. Please try again."
+                return .send(.refresh)
             case let .hiddenToggled(subscription, hidden):
                 // Hide or show it now; it comes back if saving fails.
                 state.setHidden(hidden, streamId: subscription.streamId)
@@ -114,6 +163,12 @@ struct Subscriptions {
                 state.hideError = hidden ? "Couldn't hide that charge. Please try again." : "Couldn't show that charge. Please try again."
                 return .none
             }
+        }
+        .ifLet(\.$detail, action: \.detail) {
+            StreamDetail()
+        }
+        .ifLet(\.$addItem, action: \.addItem) {
+            AddManualItem()
         }
     }
 }
@@ -182,6 +237,19 @@ struct SubscriptionsView: View {
                 .navigationDestination(item: $store.openGroup) { group in
                     SubscriptionGroupView(store: store, group: group)
                 }
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            store.send(.addButtonTapped(.subscriptions))
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Add an item")
+                    }
+                }
+        }
+        .sheet(item: $store.scope(state: \.addItem, action: \.addItem)) { store in
+            AddManualItemView(store: store)
         }
         .onAppear {
             store.send(.onAppear)
@@ -213,7 +281,7 @@ struct SubscriptionsView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Text("Recurring charges and income from the last 3 months on accounts with Subs turned on.")
+                    Text("Recurring charges and income from the last 3 months on accounts with Subs turned on, plus anything you add with +.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -290,7 +358,7 @@ private struct SubscriptionGroupCard: View {
 /// One group's charges, biggest first. Reads from the store, so a refresh updates it while open.
 /// Swipe a charge to hide it, e.g. a regular restaurant that isn't a subscription.
 private struct SubscriptionGroupView: View {
-    let store: StoreOf<Subscriptions>
+    @Bindable var store: StoreOf<Subscriptions>
     let group: Subscriptions.Group
     @State private var showsHidden = false
 
@@ -314,20 +382,26 @@ private struct SubscriptionGroupView: View {
             } else {
                 Section {
                     ForEach(items) { subscription in
-                        SubscriptionRow(subscription: subscription, isIncome: group == .income)
+                        detailButton(subscription)
                             .swipeActions {
-                                Button("Hide", systemImage: "eye.slash") {
-                                    store.send(.hiddenToggled(subscription, hidden: true))
+                                if subscription.manual {
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        store.send(.deleteTapped(subscription))
+                                    }
+                                } else {
+                                    Button("Hide", systemImage: "eye.slash") {
+                                        store.send(.hiddenToggled(subscription, hidden: true))
+                                    }
+                                    .tint(.gray)
                                 }
-                                .tint(.gray)
                             }
                     }
                 } footer: {
-                    Text("\(group.footerText) Swipe left on a charge to hide it.")
+                    Text("\(group.footerText) Tap one to see every payment; swipe left to hide it, or to delete one you added.")
                 }
             }
-            if let hideError = store.hideError {
-                Text(hideError)
+            if let error = store.hideError ?? store.deleteError {
+                Text(error)
                     .foregroundStyle(.red)
             }
             if !hiddenItems.isEmpty {
@@ -337,7 +411,7 @@ private struct SubscriptionGroupView: View {
                     }
                     if showsHidden {
                         ForEach(hiddenItems) { subscription in
-                            SubscriptionRow(subscription: subscription, isIncome: group == .income)
+                            detailButton(subscription)
                                 .opacity(0.5)
                                 .swipeActions {
                                     Button("Show", systemImage: "eye") {
@@ -356,6 +430,34 @@ private struct SubscriptionGroupView: View {
         }
         .navigationTitle(group.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    store.send(.addButtonTapped(group))
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add to \(group.title)")
+            }
+        }
+        .navigationDestination(item: $store.scope(state: \.detail, action: \.detail)) { store in
+            StreamDetailView(store: store)
+        }
+    }
+
+    private func detailButton(_ subscription: Subscription) -> some View {
+        Button {
+            store.send(.streamTapped(subscription, isIncome: group == .income))
+        } label: {
+            HStack(spacing: 8) {
+                SubscriptionRow(subscription: subscription, isIncome: group == .income)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -375,7 +477,8 @@ private struct SubscriptionRow: View {
     }
 
     private var symbol: String {
-        switch subscription.category {
+        if subscription.manual { return "pencil" }
+        return switch subscription.category {
         case "ENTERTAINMENT": "play.tv"
         case "FOOD_AND_DRINK": "fork.knife"
         case "RENT_AND_UTILITIES": "house"

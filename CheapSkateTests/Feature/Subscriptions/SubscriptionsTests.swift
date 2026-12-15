@@ -149,4 +149,196 @@ struct SubscriptionsTests {
             $0.hideError = "Couldn't hide that charge. Please try again."
         }
     }
+
+    @Test func tappingAChargeOpensItsPayments() async {
+        let ford = subscription("Ford Credit", amount: 506.11)
+        let store = TestStore(initialState: Subscriptions.State()) {
+            Subscriptions()
+        }
+
+        await store.send(.streamTapped(ford, isIncome: false)) {
+            $0.detail = StreamDetail.State(subscription: ford, isIncome: false)
+        }
+    }
+
+    // Reloads Subs, so it lives in this serialized suite with the other tests that load.
+    @Test func failedDeleteReloadsToBringItBack() async {
+        var rent = subscription("Rent", amount: 5470)
+        rent.manual = true
+        let result = SubscriptionsResult(subscriptions: [], bills: [rent], income: [], unavailableBanks: [])
+        let store = TestStore(initialState: Subscriptions.State(result: result)) {
+            Subscriptions()
+        } withDependencies: {
+            $0.plaid.deleteManualItem = { _ in throw NSError(domain: "functions", code: 13) }
+            $0.plaid.listSubscriptions = { result }
+        }
+
+        await store.send(.deleteTapped(rent)) {
+            $0.result?.bills = []
+        }
+        await store.receive(\.deleteResponse) {
+            $0.deleteError = "Couldn't delete that. Please try again."
+        }
+        await store.receive(\.refresh)
+        await store.receive(\.response.success) {
+            $0.result = result
+        }
+    }
+}
+
+@MainActor
+struct StreamDetailTests {
+    let ford = subscription("Ford Credit", amount: 506.11)
+    let payments = [
+        StreamTransaction(transactionId: "nov", date: "2026-11-27", amount: 506.11, name: "Ford Credit", pending: false),
+        StreamTransaction(transactionId: "oct", date: "2026-10-27", amount: 506.11, name: "Ford Credit", pending: false),
+    ]
+
+    @Test func loadsPaymentsOnAppearAndTotalsThem() async {
+        let store = TestStore(initialState: StreamDetail.State(subscription: ford, isIncome: false)) {
+            StreamDetail()
+        } withDependencies: { [payments] in
+            $0.plaid.listStreamTransactions = { itemId, streamId in
+                #expect(itemId == "item_chase")
+                #expect(streamId == "Ford Credit")
+                return payments
+            }
+        }
+
+        await store.send(.onAppear)
+        await store.receive(\.refresh)
+        await store.receive(\.response.success) {
+            $0.transactions = self.payments
+        }
+        #expect(abs(store.state.total - 1012.22) < 0.001)
+
+        // Coming back to the screen keeps what's loaded.
+        await store.send(.onAppear)
+    }
+
+    @Test func loadFailureThenRetry() async {
+        let fails = LockIsolated(true)
+        let store = TestStore(initialState: StreamDetail.State(subscription: ford, isIncome: false)) {
+            StreamDetail()
+        } withDependencies: { [payments] in
+            $0.plaid.listStreamTransactions = { _, _ in
+                if fails.value { throw NSError(domain: "functions", code: 13) }
+                return payments
+            }
+        }
+
+        await store.send(.refresh)
+        await store.receive(\.response.failure) {
+            $0.loadFailed = true
+        }
+        fails.setValue(false)
+        await store.send(.refresh) {
+            $0.loadFailed = false
+        }
+        await store.receive(\.response.success) {
+            $0.transactions = self.payments
+        }
+    }
+
+    @Test func usualAmountIgnoresAOneOff() {
+        let paycheck = { (id: String, amount: Double) in
+            StreamTransaction(transactionId: id, date: "2026-11-30", amount: amount, name: "FORD MOTOR COMPA PAYROLLDD", pending: false)
+        }
+        var state = StreamDetail.State(subscription: subscription("Ford payroll", amount: 3940.61), isIncome: true)
+        state.subscription.averageAmount = 3168.48
+
+        // Before the deposits load, Plaid's average is all there is.
+        #expect(state.usualAmount == 3168.48)
+
+        state.transactions = [paycheck("a", 3940.61), paycheck("b", 3940.60), paycheck("c", 80.01), paycheck("d", 3940.61)]
+        #expect(abs(state.usualAmount - 3940.605) < 0.001)
+
+        state.transactions = [paycheck("a", 3940.61), paycheck("b", 80.01), paycheck("c", 3940.60)]
+        #expect(state.usualAmount == 3940.60)
+    }
+
+    @Test func manualItemDoesNotLoadPlaidPayments() async {
+        var rent = subscription("Rent", amount: 5470)
+        rent.manual = true
+        let store = TestStore(initialState: StreamDetail.State(subscription: rent, isIncome: false)) {
+            StreamDetail()
+        }
+
+        await store.send(.onAppear)
+        await store.send(.refresh)
+        await store.send(.deleteButtonTapped)
+        await store.receive(\.delegate.deleteTapped)
+    }
+}
+
+@MainActor
+struct ManualItemTests {
+    @Test func addsAnItemAndReloadsSubs() async {
+        let store = TestStore(initialState: AddManualItem.State(group: .bills)) {
+            AddManualItem()
+        } withDependencies: {
+            $0.plaid.addManualItem = { group, name, amount, frequency in
+                #expect(group == "bill")
+                #expect(name == "Rent")
+                #expect(amount == 5470)
+                #expect(frequency == "MONTHLY")
+            }
+            $0.dismiss = DismissEffect {}
+        }
+
+        await store.send(.binding(.set(\.name, " Rent "))) { $0.name = " Rent " }
+        #expect(!store.state.canSave)
+        await store.send(.binding(.set(\.amountText, "$5,470"))) { $0.amountText = "$5,470" }
+        #expect(store.state.amount == 5470)
+        await store.send(.saveButtonTapped) { $0.isSaving = true }
+        await store.receive(\.saveResponse) { $0.isSaving = false }
+        await store.receive(\.delegate.saved)
+    }
+
+    @Test func saveFailureShowsAnError() async {
+        let store = TestStore(initialState: AddManualItem.State(group: .bills, name: "Rent", amountText: "5470")) {
+            AddManualItem()
+        } withDependencies: {
+            $0.plaid.addManualItem = { _, _, _, _ in throw NSError(domain: "functions", code: 13) }
+        }
+
+        await store.send(.saveButtonTapped) { $0.isSaving = true }
+        await store.receive(\.saveResponse) {
+            $0.isSaving = false
+            $0.error = "Couldn't add that. Please try again."
+        }
+    }
+
+    @Test func plusOnACardStartsAnItemForThatCard() async {
+        let store = TestStore(initialState: Subscriptions.State()) {
+            Subscriptions()
+        }
+
+        await store.send(.addButtonTapped(.bills)) {
+            $0.addItem = AddManualItem.State(group: .bills)
+        }
+    }
+
+    @Test func deletingFromTheDetailScreenRemovesItAndClosesIt() async {
+        var rent = subscription("Rent", amount: 5470)
+        rent.manual = true
+        let netflix = subscription("Netflix", amount: 15)
+        let store = TestStore(initialState: Subscriptions.State(
+            result: SubscriptionsResult(subscriptions: [netflix], bills: [rent], income: [], unavailableBanks: []),
+            detail: StreamDetail.State(subscription: rent, isIncome: false)
+        )) {
+            Subscriptions()
+        } withDependencies: {
+            $0.plaid.deleteManualItem = { id in #expect(id == "Rent") }
+        }
+
+        await store.send(.detail(.presented(.deleteButtonTapped)))
+        await store.receive(\.detail.presented.delegate.deleteTapped)
+        await store.receive(\.deleteTapped) {
+            $0.result?.bills = []
+            $0.detail = nil
+        }
+        await store.receive(\.deleteResponse)
+        #expect(store.state.items(in: .subscriptions) == [netflix])
+    }
 }

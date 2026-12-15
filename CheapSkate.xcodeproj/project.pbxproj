@@ -85,6 +85,8 @@
 		F2A1C0DE0000000000000034 /* BankDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000033 /* BankDetailView.swift */; };
 		F2A1C0DE0000000000000036 /* Subscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000035 /* Subscription.swift */; };
 		F2A1C0DE0000000000000038 /* SubscriptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000037 /* SubscriptionsView.swift */; };
+		F2A1C0DE000000000000003E /* StreamDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000003D /* StreamDetailView.swift */; };
+		F2A1C0DE0000000000000040 /* AddManualItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000003F /* AddManualItemView.swift */; };
 		F2A1C0DE000000000000003B /* SubscriptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000003A /* SubscriptionsTests.swift */; };
 		F2A1C0DE0000000000000032 /* BanksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000031 /* BanksTests.swift */; };
 		F2A1C0DE000000000000001D /* PushClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000001C /* PushClient.swift */; };
@@ -191,6 +193,8 @@
 		F2A1C0DE0000000000000033 /* BankDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankDetailView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000035 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subscription.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000037 /* SubscriptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsView.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000003D /* StreamDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamDetailView.swift; sourceTree = "<group>"; };
+		F2A1C0DE000000000000003F /* AddManualItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddManualItemView.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000003A /* SubscriptionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsTests.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000031 /* BanksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksTests.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000001C /* PushClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushClient.swift; sourceTree = "<group>"; };
@@ -502,6 +506,8 @@
 			isa = PBXGroup;
 			children = (
 				F2A1C0DE0000000000000037 /* SubscriptionsView.swift */,
+				F2A1C0DE000000000000003D /* StreamDetailView.swift */,
+				F2A1C0DE000000000000003F /* AddManualItemView.swift */,
 			);
 			path = Subscriptions;
 			sourceTree = "<group>";
@@ -802,6 +808,8 @@
 				F2A1C0DE0000000000000034 /* BankDetailView.swift in Sources */,
 				F2A1C0DE0000000000000036 /* Subscription.swift in Sources */,
 				F2A1C0DE0000000000000038 /* SubscriptionsView.swift in Sources */,
+				F2A1C0DE000000000000003E /* StreamDetailView.swift in Sources */,
+				F2A1C0DE0000000000000040 /* AddManualItemView.swift in Sources */,
 				F2A1C0DE000000000000002E /* Bank.swift in Sources */,
 				F284F856295D653600EB7E7C /* APIHelpers.swift in Sources */,
 				F26C1E742CB3463D00C08E16 /* FullWidthButtonStyle.swift in Sources */,
