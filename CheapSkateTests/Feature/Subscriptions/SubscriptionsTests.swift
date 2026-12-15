@@ -21,7 +21,7 @@ private func subscription(_ name: String, frequency: String = "MONTHLY", amount:
 @Suite(.serialized)
 struct SubscriptionsTests {
     @Test func loadsOnAppear() async {
-        let result = SubscriptionsResult(subscriptions: [subscription("Netflix", amount: 15.49)], income: [], unavailableBanks: [])
+        let result = SubscriptionsResult(subscriptions: [subscription("Netflix", amount: 15.49)], bills: [], income: [], unavailableBanks: [])
         let store = TestStore(initialState: Subscriptions.State()) {
             Subscriptions()
         } withDependencies: {
@@ -36,7 +36,7 @@ struct SubscriptionsTests {
 
     @Test func loadFailureThenRetry() async {
         let fails = LockIsolated(true)
-        let result = SubscriptionsResult(subscriptions: [], income: [], unavailableBanks: [])
+        let result = SubscriptionsResult(subscriptions: [], bills: [], income: [], unavailableBanks: [])
         let store = TestStore(initialState: Subscriptions.State()) {
             Subscriptions()
         } withDependencies: {
@@ -67,30 +67,86 @@ struct SubscriptionsTests {
                 subscription("Cleaner", frequency: "WEEKLY", amount: 30),
                 subscription("Mystery", frequency: "UNKNOWN", amount: 99),
             ],
+            bills: [],
             income: [],
             unavailableBanks: []
         ))
 
         // 15 + 120/12 + 30 * 52/12; the unknown-frequency charge is left out.
-        #expect(abs(state.monthlyTotal - 155) < 0.001)
+        #expect(abs(state.monthlyTotal(of: .subscriptions) - 155) < 0.001)
     }
 
-    @Test func switchingToIncomeShowsIncomeAndItsTotal() async {
+    @Test func eachCardTotalsItsOwnGroup() {
         let paycheck = subscription("Acme Payroll", frequency: "BIWEEKLY", amount: 2400)
-        let store = TestStore(initialState: Subscriptions.State(result: SubscriptionsResult(
+        let electric = subscription("ConEd", amount: 92)
+        let state = Subscriptions.State(result: SubscriptionsResult(
             subscriptions: [subscription("Netflix", amount: 15)],
+            bills: [electric],
             income: [paycheck],
             unavailableBanks: []
-        ))) {
+        ))
+
+        #expect(state.items(in: .bills) == [electric])
+        #expect(state.items(in: .income) == [paycheck])
+        #expect(state.monthlyTotal(of: .subscriptions) == 15)
+        #expect(state.monthlyTotal(of: .bills) == 92)
+        // A biweekly 2,400 paycheck is 2,400 * 26 / 12 = 5,200 a month.
+        #expect(abs(state.monthlyTotal(of: .income) - 5200) < 0.001)
+    }
+
+    @Test func tappingACardOpensItsChargesAndBackClosesThem() async {
+        let store = TestStore(initialState: Subscriptions.State()) {
             Subscriptions()
         }
 
-        #expect(store.state.monthlyTotal == 15)
-        await store.send(.binding(.set(\.kind, .income))) {
-            $0.kind = .income
+        await store.send(.groupTapped(.bills)) {
+            $0.openGroup = .bills
         }
-        #expect(store.state.shown == [paycheck])
-        // A biweekly 2,400 paycheck is 2,400 * 26 / 12 = 5,200 a month.
-        #expect(abs(store.state.monthlyTotal - 5200) < 0.001)
+        await store.send(.binding(.set(\.openGroup, nil))) {
+            $0.openGroup = nil
+        }
+    }
+
+    @Test func hidingAChargeTakesItOutOfTheListAndTotal() async {
+        let netflix = subscription("Netflix", amount: 15)
+        let inNOut = subscription("In-N-Out Burger", amount: 25.75)
+        let store = TestStore(initialState: Subscriptions.State(result: SubscriptionsResult(
+            subscriptions: [inNOut, netflix], bills: [], income: [], unavailableBanks: []
+        ))) {
+            Subscriptions()
+        } withDependencies: {
+            $0.plaid.setStreamHidden = { itemId, streamId, hidden in
+                #expect(itemId == "item_chase")
+                #expect(streamId == "In-N-Out Burger")
+                #expect(hidden)
+            }
+        }
+
+        await store.send(.hiddenToggled(inNOut, hidden: true)) {
+            $0.result?.subscriptions[0].hidden = true
+        }
+        await store.receive(\.hiddenResponse)
+        #expect(store.state.items(in: .subscriptions) == [netflix])
+        #expect(store.state.hiddenItems(in: .subscriptions).map(\.name) == ["In-N-Out Burger"])
+        #expect(store.state.monthlyTotal(of: .subscriptions) == 15)
+    }
+
+    @Test func failedHideBringsTheChargeBack() async {
+        let inNOut = subscription("In-N-Out Burger", amount: 25.75)
+        let store = TestStore(initialState: Subscriptions.State(result: SubscriptionsResult(
+            subscriptions: [inNOut], bills: [], income: [], unavailableBanks: []
+        ))) {
+            Subscriptions()
+        } withDependencies: {
+            $0.plaid.setStreamHidden = { _, _, _ in throw NSError(domain: "functions", code: 13) }
+        }
+
+        await store.send(.hiddenToggled(inNOut, hidden: true)) {
+            $0.result?.subscriptions[0].hidden = true
+        }
+        await store.receive(\.hiddenResponse) {
+            $0.result?.subscriptions[0].hidden = false
+            $0.hideError = "Couldn't hide that charge. Please try again."
+        }
     }
 }

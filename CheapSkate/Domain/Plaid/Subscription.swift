@@ -27,6 +27,8 @@ struct Subscription: Equatable, Decodable, Identifiable, Sendable {
     var predictedNextDate: String?
     var isActive: Bool
     var status: String
+    /// The user hid it, e.g. a regular restaurant that isn't a subscription. Left out of lists and totals.
+    var hidden = false
 
     var id: String { streamId }
 
@@ -74,8 +76,10 @@ struct UnavailableBank: Equatable, Decodable, Sendable {
 }
 
 struct SubscriptionsResult: Equatable, Decodable, Sendable {
-    /// Money going out: subscriptions and bills.
+    /// Money going out that isn't a bill: streaming, software, gyms, and so on.
     var subscriptions: [Subscription]
+    /// Money going out for rent, utilities, phone, internet, loans, and insurance.
+    var bills: [Subscription]
     /// Money coming in: paychecks, interest, and other deposits.
     var income: [Subscription]
     var unavailableBanks: [UnavailableBank]
