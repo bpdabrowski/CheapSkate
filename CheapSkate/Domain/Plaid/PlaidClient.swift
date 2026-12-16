@@ -44,6 +44,8 @@ struct PlaidClient: Sendable {
     var listLoans: @Sendable () async throws -> [Loan]
     /// Deletes a loan, e.g. one that's paid off.
     var deleteLoan: @Sendable (_ id: String) async throws -> Void
+    /// Homes the user owns, with their latest Zestimates.
+    var listHomes: @Sendable () async throws -> [Home]
 }
 
 private struct EmptyRequest: Encodable {}
@@ -110,6 +112,10 @@ private struct ManualItemIdResponse: Decodable {
 
 private struct ListLoansResponse: Decodable {
     var loans: [Loan]
+}
+
+private struct ListHomesResponse: Decodable {
+    var homes: [Home]
 }
 
 private struct LoanIdRequest: Encodable {
@@ -190,6 +196,10 @@ extension PlaidClient: DependencyKey {
             deleteLoan: { id in
                 let callable: Callable<LoanIdRequest, EmptyResponse> = Functions.functions().httpsCallable("deleteLoan")
                 _ = try await callable.call(LoanIdRequest(id: id))
+            },
+            listHomes: {
+                let callable: Callable<EmptyRequest, ListHomesResponse> = Functions.functions().httpsCallable("listHomes")
+                return try await callable.call(EmptyRequest()).homes
             }
         )
     }
@@ -210,7 +220,8 @@ extension PlaidClient: DependencyKey {
             addManualItem: { _, _, _, _ in unimplemented("\(Self.self).addManualItem") },
             deleteManualItem: { _ in unimplemented("\(Self.self).deleteManualItem") },
             listLoans: { unimplemented("\(Self.self).listLoans", placeholder: []) },
-            deleteLoan: { _ in unimplemented("\(Self.self).deleteLoan") }
+            deleteLoan: { _ in unimplemented("\(Self.self).deleteLoan") },
+            listHomes: { unimplemented("\(Self.self).listHomes", placeholder: []) }
         )
     }
 }
