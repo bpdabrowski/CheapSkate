@@ -74,13 +74,23 @@ struct BanksTests {
             $0.plaid.listBanks = { [chase, amex] }
         }
 
-        await store.send(.addBankButtonTapped) {
+        await store.send(.addButtonTapped(.bank)) {
             $0.addBank = BankLink.State(isSheet: true)
         }
         await store.send(.addBank(.presented(.delegate(.bankLinked))))
         await store.receive(\.refresh)
         await store.receive(\.banksResponse.success) {
             $0.banks = [self.chase, self.amex]
+        }
+    }
+
+    @Test func addingAnInvestmentAccountOpensLinkForInvestments() async {
+        let store = TestStore(initialState: Banks.State(banks: [chase])) {
+            Banks()
+        }
+
+        await store.send(.addButtonTapped(.investments)) {
+            $0.addBank = BankLink.State(isSheet: true, kind: .investments)
         }
     }
 
@@ -131,7 +141,7 @@ struct BanksTests {
         let store = TestStore(initialState: BankDetail.State(bank: chase)) {
             BankDetail()
         } withDependencies: {
-            $0.plaid.createLinkToken = { itemId in
+            $0.plaid.createLinkToken = { itemId, _ in
                 #expect(itemId == "item_chase")
                 return "link-sandbox-update-token"
             }

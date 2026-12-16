@@ -7,10 +7,19 @@ import Foundation
 
 /// A linked bank (one Plaid item, i.e. one bank login) with the accounts the user chose to share.
 struct Bank: Equatable, Decodable, Identifiable, Sendable {
+    /// What a login was linked for.
+    enum Kind: String, Equatable, Codable, Sendable {
+        /// Transactions: expenses, Cash Flow, and balances.
+        case bank
+        /// Plaid's Investments product only, e.g. Fidelity or E*TRADE: balances for Net Worth, no transactions.
+        case investments
+    }
+
     var itemId: String
     var institutionName: String?
     /// Epoch milliseconds.
     var createdAt: Double
+    var kind: Kind = .bank
     var accounts: [BankAccount]
     /// Plaid's error code when the bank couldn't be reached, e.g. ITEM_LOGIN_REQUIRED. Accounts are empty then.
     var errorCode: String?

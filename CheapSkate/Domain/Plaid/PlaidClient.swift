@@ -16,9 +16,9 @@ struct PlaidSyncResult: Equatable, Decodable, Sendable {
 /// access tokens stay on the server; the app only ever sees link and public tokens.
 struct PlaidClient: Sendable {
     /// A token for opening Link. With an item id, Link opens in update mode for that bank: straight to choosing
-    /// which accounts are shared (or signing in again) instead of connecting a new bank.
-    var createLinkToken: @Sendable (_ itemId: String?) async throws -> String
-    var exchangePublicToken: @Sendable (_ publicToken: String, _ institutionName: String?) async throws -> PlaidSyncResult
+    /// which accounts are shared (or signing in again) instead of connecting a new one of `kind`.
+    var createLinkToken: @Sendable (_ itemId: String?, _ kind: Bank.Kind) async throws -> String
+    var exchangePublicToken: @Sendable (_ publicToken: String, _ institutionName: String?, _ kind: Bank.Kind) async throws -> PlaidSyncResult
     var syncNow: @Sendable () async throws -> PlaidSyncResult
     /// Asks Plaid to check the user's banks now. New transactions arrive later through the backend's webhook.
     var refreshTransactions: @Sendable () async throws -> Void
@@ -40,6 +40,10 @@ struct PlaidClient: Sendable {
     var addManualItem: @Sendable (_ group: String, _ name: String, _ amount: Double, _ frequency: String) async throws -> Void
     /// Deletes a manual item from Subs.
     var deleteManualItem: @Sendable (_ id: String) async throws -> Void
+    /// Loans entered from statements, each with what it owes today, biggest first.
+    var listLoans: @Sendable () async throws -> [Loan]
+    /// Deletes a loan, e.g. one that's paid off.
+    var deleteLoan: @Sendable (_ id: String) async throws -> Void
 }
 
 private struct EmptyRequest: Encodable {}
@@ -55,6 +59,7 @@ private struct ListBanksResponse: Decodable {
 
 private struct LinkTokenRequest: Encodable {
     var itemId: String?
+    var kind: Bank.Kind
 }
 
 private struct ItemRequest: Encodable {
@@ -103,6 +108,14 @@ private struct ManualItemIdResponse: Decodable {
     var id: String
 }
 
+private struct ListLoansResponse: Decodable {
+    var loans: [Loan]
+}
+
+private struct LoanIdRequest: Encodable {
+    var id: String
+}
+
 private struct EmptyResponse: Decodable {}
 
 private struct LinkTokenResponse: Decodable {
@@ -112,18 +125,19 @@ private struct LinkTokenResponse: Decodable {
 private struct ExchangePublicTokenRequest: Encodable {
     var publicToken: String
     var institutionName: String?
+    var kind: Bank.Kind
 }
 
 extension PlaidClient: DependencyKey {
     static var liveValue: PlaidClient {
         PlaidClient(
-            createLinkToken: { itemId in
+            createLinkToken: { itemId, kind in
                 let callable: Callable<LinkTokenRequest, LinkTokenResponse> = Functions.functions().httpsCallable("createLinkToken")
-                return try await callable.call(LinkTokenRequest(itemId: itemId)).linkToken
+                return try await callable.call(LinkTokenRequest(itemId: itemId, kind: kind)).linkToken
             },
-            exchangePublicToken: { publicToken, institutionName in
+            exchangePublicToken: { publicToken, institutionName, kind in
                 let callable: Callable<ExchangePublicTokenRequest, PlaidSyncResult> = Functions.functions().httpsCallable("exchangePublicToken")
-                return try await callable.call(ExchangePublicTokenRequest(publicToken: publicToken, institutionName: institutionName))
+                return try await callable.call(ExchangePublicTokenRequest(publicToken: publicToken, institutionName: institutionName, kind: kind))
             },
             syncNow: {
                 let callable: Callable<EmptyRequest, PlaidSyncResult> = Functions.functions().httpsCallable("syncNow")
@@ -168,14 +182,22 @@ extension PlaidClient: DependencyKey {
             deleteManualItem: { id in
                 let callable: Callable<ManualItemIdRequest, EmptyResponse> = Functions.functions().httpsCallable("deleteManualItem")
                 _ = try await callable.call(ManualItemIdRequest(id: id))
+            },
+            listLoans: {
+                let callable: Callable<EmptyRequest, ListLoansResponse> = Functions.functions().httpsCallable("listLoans")
+                return try await callable.call(EmptyRequest()).loans
+            },
+            deleteLoan: { id in
+                let callable: Callable<LoanIdRequest, EmptyResponse> = Functions.functions().httpsCallable("deleteLoan")
+                _ = try await callable.call(LoanIdRequest(id: id))
             }
         )
     }
 
     static var testValue: PlaidClient {
         PlaidClient(
-            createLinkToken: { _ in unimplemented("\(Self.self).createLinkToken", placeholder: "") },
-            exchangePublicToken: { _, _ in unimplemented("\(Self.self).exchangePublicToken", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
+            createLinkToken: { _, _ in unimplemented("\(Self.self).createLinkToken", placeholder: "") },
+            exchangePublicToken: { _, _, _ in unimplemented("\(Self.self).exchangePublicToken", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
             syncNow: { unimplemented("\(Self.self).syncNow", placeholder: PlaidSyncResult(upserted: 0, removed: 0)) },
             refreshTransactions: { unimplemented("\(Self.self).refreshTransactions") },
             listBanks: { unimplemented("\(Self.self).listBanks", placeholder: []) },
@@ -186,7 +208,9 @@ extension PlaidClient: DependencyKey {
             setStreamHidden: { _, _, _ in unimplemented("\(Self.self).setStreamHidden") },
             listStreamTransactions: { _, _ in unimplemented("\(Self.self).listStreamTransactions", placeholder: []) },
             addManualItem: { _, _, _, _ in unimplemented("\(Self.self).addManualItem") },
-            deleteManualItem: { _ in unimplemented("\(Self.self).deleteManualItem") }
+            deleteManualItem: { _ in unimplemented("\(Self.self).deleteManualItem") },
+            listLoans: { unimplemented("\(Self.self).listLoans", placeholder: []) },
+            deleteLoan: { _ in unimplemented("\(Self.self).deleteLoan") }
         )
     }
 }

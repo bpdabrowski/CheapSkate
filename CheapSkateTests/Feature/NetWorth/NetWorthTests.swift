@@ -27,7 +27,7 @@ struct NetWorthTests {
         #expect(summary.totalAssets == 24_000)
         #expect(summary.totalDebts == 300_500)
         #expect(summary.netWorth == -276_500)
-        #expect(summary.debts.first?.institutionName == "Chase")
+        #expect(summary.debts.first?.detail == "Chase ••7788")
     }
 
     @Test func leavesOutAccountsWithoutABalanceAndNamesUnreachableBanks() {
@@ -49,10 +49,11 @@ struct NetWorthTests {
             NetWorth()
         } withDependencies: {
             $0.plaid.listBanks = { banks }
+            $0.plaid.listLoans = { [] }
         }
 
         await store.send(.onAppear)
-        await store.receive(\.banksResponse.success) {
+        await store.receive(\.accountsResponse.success) {
             $0.summary = NetWorthSummary(banks: banks)
         }
     }
@@ -67,18 +68,61 @@ struct NetWorthTests {
                 if fails.value { throw NSError(domain: "functions", code: 13) }
                 return banks
             }
+            $0.plaid.listLoans = { [] }
         }
 
         await store.send(.onAppear)
-        await store.receive(\.banksResponse.failure) {
+        await store.receive(\.accountsResponse.failure) {
             $0.loadFailed = true
         }
         fails.setValue(false)
         await store.send(.refresh) {
             $0.loadFailed = false
         }
-        await store.receive(\.banksResponse.success) {
+        await store.receive(\.accountsResponse.success) {
             $0.summary = NetWorthSummary(banks: banks)
         }
+    }
+
+    // MARK: Loans entered from statements
+
+    let studentLoans = Loan(
+        id: "loan_1",
+        name: "Nelnet",
+        asOf: "2026-11-18",
+        paymentDay: 10,
+        groups: [LoanGroup(name: "AA", rate: 4.25, principal: 969.57, accruedInterest: 1.02, monthlyPayment: 5.56)],
+        balance: 967.51
+    )
+
+    @Test func enteredLoansCountAgainstNetWorth() {
+        let summary = NetWorthSummary(
+            banks: [Bank(itemId: "item_chase", institutionName: "Chase", createdAt: 1, accounts: [checking])],
+            loans: [studentLoans]
+        )
+
+        #expect(summary.debts.map(\.id) == ["loan_1"])
+        #expect(summary.debts.first?.loanId == "loan_1")
+        #expect(summary.netWorth == 4_000 - 967.51)
+    }
+
+    @Test func deletingALoanReloads() async {
+        let banks = [Bank(itemId: "item_chase", institutionName: "Chase", createdAt: 1, accounts: [checking])]
+        let deleted = LockIsolated<String?>(nil)
+        let store = TestStore(initialState: NetWorth.State(summary: NetWorthSummary(banks: banks, loans: [studentLoans]))) {
+            NetWorth()
+        } withDependencies: {
+            $0.plaid.deleteLoan = { id in deleted.setValue(id) }
+            $0.plaid.listBanks = { banks }
+            $0.plaid.listLoans = { [] }
+        }
+
+        await store.send(.deleteLoanTapped(id: "loan_1")) {
+            $0.summary?.debts = []
+        }
+        await store.receive(\.deleteLoanResponse.success)
+        await store.receive(\.refresh)
+        await store.receive(\.accountsResponse.success)
+        #expect(deleted.value == "loan_1")
     }
 }

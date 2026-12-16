@@ -6,15 +6,18 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// What the user owns minus what they owe, from the balances of their linked accounts. A Chase mortgage, for
-/// example, counts as what's left on it.
+/// What the user owns minus what they owe, from the balances of their linked accounts and the loans they entered from
+/// statements. A Chase mortgage, for example, counts as what's left on it.
 struct NetWorthSummary: Equatable {
     struct Line: Equatable, Identifiable {
-        var account: BankAccount
-        var institutionName: String?
+        var id: String
+        var name: String
+        /// The bank and account number, or where an entered loan's balance comes from.
+        var detail: String
+        var symbol: String
         var balance: Double
-
-        var id: String { account.accountId }
+        /// Set for a loan entered from a statement, which can be deleted here.
+        var loanId: String?
     }
 
     /// Bank, investment, and other accounts, biggest first.
@@ -29,15 +32,35 @@ struct NetWorthSummary: Equatable {
     var netWorth: Double { totalAssets - totalDebts }
 
     /// Accounts without a balance are left out, since there's nothing to add up.
-    init(banks: [Bank]) {
-        let lines = banks.flatMap { bank in
-            bank.accounts.compactMap { account in
-                account.balance.map { Line(account: account, institutionName: bank.institutionName, balance: $0) }
+    init(banks: [Bank], loans: [Loan] = []) {
+        var assets: [Line] = []
+        var debts: [Line] = []
+        for bank in banks {
+            for account in bank.accounts {
+                guard let balance = account.balance else { continue }
+                let line = Line(
+                    id: account.accountId,
+                    name: account.name,
+                    detail: [bank.institutionName, account.mask.map { "••\($0)" }].compactMap { $0 }.joined(separator: " "),
+                    symbol: account.symbol,
+                    balance: balance
+                )
+                if account.isDebt { debts.append(line) } else { assets.append(line) }
             }
         }
-        .sorted { $0.balance > $1.balance }
-        assets = lines.filter { !$0.account.isDebt }
-        debts = lines.filter(\.account.isDebt)
+        for loan in loans {
+            let date = loan.statementDate?.formatted(date: .abbreviated, time: .omitted) ?? loan.asOf
+            debts.append(Line(
+                id: loan.id,
+                name: loan.name,
+                detail: "Estimated from your \(date) statement",
+                symbol: "doc.text",
+                balance: loan.balance,
+                loanId: loan.id
+            ))
+        }
+        self.assets = assets.sorted { $0.balance > $1.balance }
+        self.debts = debts.sorted { $0.balance > $1.balance }
         unavailableBanks = banks.filter { $0.errorCode != nil }.map { $0.institutionName ?? "A bank" }
     }
 }
@@ -50,12 +73,21 @@ struct NetWorth {
         /// Nil until the first load finishes.
         var summary: NetWorthSummary?
         var loadFailed = false
+        var deleteFailed = false
+    }
+
+    /// Everything the tab adds up.
+    struct Accounts: Equatable {
+        var banks: [Bank]
+        var loans: [Loan]
     }
 
     enum Action {
         case onAppear
         case refresh
-        case banksResponse(TaskResult<[Bank]>)
+        case accountsResponse(TaskResult<Accounts>)
+        case deleteLoanTapped(id: String)
+        case deleteLoanResponse(TaskResult<Void>)
     }
 
     @Dependency(\.plaid) var plaid
@@ -69,16 +101,32 @@ struct NetWorth {
                 // Reloads on every visit so a bank linked on the Banks tab shows up here.
                 state.loadFailed = false
                 return .run { send in
-                    await send(.banksResponse(TaskResult { try await plaid.listBanks() }))
+                    await send(.accountsResponse(TaskResult {
+                        async let banks = plaid.listBanks()
+                        async let loans = plaid.listLoans()
+                        return try await Accounts(banks: banks, loans: loans)
+                    }))
                 }
                 .cancellable(id: CancelID.load, cancelInFlight: true)
-            case .banksResponse(.success(let banks)):
-                state.summary = NetWorthSummary(banks: banks)
+            case .accountsResponse(.success(let accounts)):
+                state.summary = NetWorthSummary(banks: accounts.banks, loans: accounts.loans)
                 return .none
-            case .banksResponse(.failure):
+            case .accountsResponse(.failure):
                 // Keep any total already on screen; only an empty screen shows the error.
                 state.loadFailed = true
                 return .none
+            case .deleteLoanTapped(let id):
+                // Take it off the screen now; the reload puts it back if deleting failed.
+                state.summary?.debts.removeAll { $0.loanId == id }
+                state.deleteFailed = false
+                return .run { send in
+                    await send(.deleteLoanResponse(TaskResult { try await plaid.deleteLoan(id) }))
+                }
+            case .deleteLoanResponse(.success):
+                return .send(.refresh)
+            case .deleteLoanResponse(.failure):
+                state.deleteFailed = true
+                return .send(.refresh)
             }
         }
     }
@@ -111,8 +159,24 @@ struct NetWorthView: View {
                     }
                 }
                 if !summary.debts.isEmpty {
-                    Section("What you owe") {
-                        ForEach(summary.debts) { NetWorthRow(line: $0) }
+                    Section {
+                        ForEach(summary.debts) { line in
+                            NetWorthRow(line: line)
+                                .swipeActions(allowsFullSwipe: false) {
+                                    if let loanId = line.loanId {
+                                        Button("Delete", role: .destructive) {
+                                            store.send(.deleteLoanTapped(id: loanId))
+                                        }
+                                    }
+                                }
+                        }
+                    } header: {
+                        Text("What you owe")
+                    } footer: {
+                        if store.deleteFailed {
+                            Text("Couldn't delete that loan. Please try again.")
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
                 if !summary.unavailableBanks.isEmpty {
@@ -183,12 +247,12 @@ struct NetWorthRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: line.account.symbol)
+            Image(systemName: line.symbol)
                 .foregroundStyle(.mint)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(line.account.name)
-                Text([line.institutionName, line.account.mask.map { "••\($0)" }].compactMap { $0 }.joined(separator: " "))
+                Text(line.name)
+                Text(line.detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -202,14 +266,19 @@ struct NetWorthRow: View {
 
 #Preview {
     NetWorthView(
-        store: Store(initialState: NetWorth.State(summary: NetWorthSummary(banks: [
-            Bank(itemId: "item_1", institutionName: "Chase", createdAt: 0, accounts: [
-                BankAccount(accountId: "a", name: "Total Checking", mask: "1234", type: "depository", subtype: "checking", balance: 4_210.55),
-                BankAccount(accountId: "b", name: "Sapphire Preferred", mask: "9012", type: "credit", subtype: "credit card", balance: 812.40),
-                BankAccount(accountId: "c", name: "Home Mortgage", mask: "7788", type: "loan", subtype: "mortgage", balance: 312_450),
-            ]),
-            Bank(itemId: "item_2", institutionName: "Amex", createdAt: 1, accounts: [], errorCode: "ITEM_LOGIN_REQUIRED"),
-        ]))) {
+        store: Store(initialState: NetWorth.State(summary: NetWorthSummary(
+            banks: [
+                Bank(itemId: "item_1", institutionName: "Chase", createdAt: 0, accounts: [
+                    BankAccount(accountId: "a", name: "Total Checking", mask: "1234", type: "depository", subtype: "checking", balance: 4_210.55),
+                    BankAccount(accountId: "b", name: "Sapphire Preferred", mask: "9012", type: "credit", subtype: "credit card", balance: 812.40),
+                    BankAccount(accountId: "c", name: "Home Mortgage", mask: "7788", type: "loan", subtype: "mortgage", balance: 312_450),
+                ]),
+                Bank(itemId: "item_2", institutionName: "Amex", createdAt: 1, accounts: [], errorCode: "ITEM_LOGIN_REQUIRED"),
+            ],
+            loans: [
+                Loan(id: "loan_1", name: "Student loans", asOf: "2026-11-18", paymentDay: 10, groups: [], balance: 24_310.18),
+            ]
+        ))) {
             NetWorth()
         }
     )

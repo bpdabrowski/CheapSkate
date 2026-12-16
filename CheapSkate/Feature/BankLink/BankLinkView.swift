@@ -18,6 +18,8 @@ struct BankLink {
         var isSheet = false
         /// Set to update this already-linked bank (pick shared accounts, or sign in again) instead of adding one.
         var itemId: String?
+        /// What a new connection is for: a bank, or an investment account like Fidelity or E*TRADE.
+        var kind: Bank.Kind = .bank
 
         enum Status: Equatable {
             case idle
@@ -55,8 +57,8 @@ struct BankLink {
             switch action {
             case .connectButtonTapped:
                 state.status = .loading
-                return .run { [itemId = state.itemId] send in
-                    await send(.linkTokenResponse(TaskResult { try await plaid.createLinkToken(itemId) }))
+                return .run { [itemId = state.itemId, kind = state.kind] send in
+                    await send(.linkTokenResponse(TaskResult { try await plaid.createLinkToken(itemId, kind) }))
                 }
             case .linkTokenResponse(.success(let token)):
                 // The view creates the Link handler for this token, then sends linkReady.
@@ -64,7 +66,9 @@ struct BankLink {
                 state.status = .linking
                 return .none
             case .linkTokenResponse(.failure):
-                state.status = .failed("Couldn't start connecting your bank. Please try again.")
+                state.status = .failed(state.kind == .investments
+                    ? "Couldn't start connecting your investment account. Please try again."
+                    : "Couldn't start connecting your bank. Please try again.")
                 return .none
             case .linkReady:
                 state.isLinkPresented = true
@@ -76,13 +80,13 @@ struct BankLink {
                 state.isLinkPresented = false
                 state.linkToken = nil
                 state.status = .importing
-                return .run { [itemId = state.itemId] send in
+                return .run { [itemId = state.itemId, kind = state.kind] send in
                     await send(.exchangeResponse(TaskResult {
                         // Update mode keeps the item's access token, so there's nothing to exchange.
                         if let itemId {
                             return try await plaid.updateBank(itemId)
                         }
-                        return try await plaid.exchangePublicToken(publicToken, institutionName)
+                        return try await plaid.exchangePublicToken(publicToken, institutionName, kind)
                     }))
                 }
             case .linkExited(let errorMessage):
@@ -95,9 +99,11 @@ struct BankLink {
                 state.status = .linked(result)
                 return .send(.delegate(.bankLinked))
             case .exchangeResponse(.failure):
-                state.status = .failed(state.itemId == nil
-                    ? "Your bank connected, but importing transactions failed. Please try again."
-                    : "Your accounts were updated, but importing their transactions failed. Please try again.")
+                state.status = .failed(state.itemId != nil
+                    ? "Your accounts were updated, but importing their transactions failed. Please try again."
+                    : state.kind == .investments
+                        ? "Couldn't finish connecting your investment account. Please try again."
+                        : "Your bank connected, but importing transactions failed. Please try again.")
                 return .none
             case .doneButtonTapped:
                 guard state.isSheet else {
@@ -139,13 +145,15 @@ struct BankLinkContent: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "building.columns")
+            Image(systemName: isInvestments ? "chart.line.uptrend.xyaxis" : "building.columns")
                 .font(.system(size: 48))
                 .foregroundStyle(.mint)
                 .padding(.top, 40)
-            Text("Connect your bank")
+            Text(isInvestments ? "Connect an investment account" : "Connect your bank")
                 .font(.title2.bold())
-            Text("CheapSkate imports your card and bank purchases automatically, so your morning coffee shows up without typing it in.")
+            Text(isInvestments
+                ? "Add your 401(k), IRAs, brokerage, or company stock, like Fidelity or E*TRADE, so their balances count toward your net worth."
+                : "CheapSkate imports your card and bank purchases automatically, so your morning coffee shows up without typing it in.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             statusMessage
@@ -156,15 +164,17 @@ struct BankLinkContent: View {
         .plaidLink(store: store)
     }
 
+    private var isInvestments: Bool { store.kind == .investments }
+
     @ViewBuilder
     private var statusMessage: some View {
         switch store.status {
         case .idle, .linking:
             EmptyView()
         case .loading, .importing:
-            ProgressView(store.status == .importing ? "Importing transactions…" : "Connecting…")
+            ProgressView(store.status == .importing && !isInvestments ? "Importing transactions…" : "Connecting…")
         case .linked(let result):
-            Label("Imported \(result.upserted) expenses", systemImage: "checkmark.circle.fill")
+            Label(isInvestments ? "Connected" : "Imported \(result.upserted) expenses", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .failed(let message):
             Text(message)
@@ -188,7 +198,7 @@ struct BankLinkContent: View {
             Button {
                 store.send(.connectButtonTapped)
             } label: {
-                Text("Connect bank")
+                Text(isInvestments ? "Connect account" : "Connect bank")
                     .frame(maxWidth: .infinity, maxHeight: 20)
             }
             .buttonStyle(FullWidth())

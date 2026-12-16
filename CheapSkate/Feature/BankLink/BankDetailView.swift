@@ -22,7 +22,7 @@ struct BankDetail {
 
         init(bank: Bank) {
             self.bank = bank
-            self.bankLink = BankLink.State(itemId: bank.itemId)
+            self.bankLink = BankLink.State(itemId: bank.itemId, kind: bank.kind)
         }
 
         /// Plaid can't reach the bank until the user signs in again.
@@ -138,16 +138,10 @@ struct BankDetailView: View {
                     ForEach(store.bank.accounts) { account in
                         VStack(spacing: 16) {
                             AccountRow(account: account)
-                            Toggle("Spending", isOn: Binding(
-                                get: { account.countsAsSpending },
-                                set: { store.send(.spendingToggled(accountId: account.accountId, countsAsSpending: $0)) }
-                            ))
-                            .disabled(store.savingSpendingIds.contains(account.accountId))
-                            Toggle("Cash Flow", isOn: Binding(
-                                get: { account.tracksSubscriptions },
-                                set: { store.send(.subscriptionsToggled(accountId: account.accountId, tracksSubscriptions: $0)) }
-                            ))
-                            .disabled(store.savingSubscriptionIds.contains(account.accountId))
+                            // Investment logins have no transactions, so there's nothing for these to turn on.
+                            if store.bank.kind == .bank {
+                                accountToggles(account)
+                            }
                         }
                         .font(.subheadline)
                         .tint(.mint)
@@ -160,7 +154,9 @@ struct BankDetailView: View {
                 } header: {
                     Text("Shared accounts")
                 } footer: {
-                    Text("Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nCash Flow: recurring charges and income show up in the Cash Flow tab.")
+                    Text(store.bank.kind == .investments
+                        ? "These balances count toward your net worth."
+                        : "Spending: purchases show up as expenses. Turning it off removes them; turning it back on brings them back.\nCash Flow: recurring charges and income show up in the Cash Flow tab.")
                 }
             }
 
@@ -171,12 +167,28 @@ struct BankDetailView: View {
                 .disabled(store.bankLink.status.isBusy)
                 status
             } footer: {
-                Text("Choose which \(bankName) accounts CheapSkate can see. Expenses already imported stay.")
+                Text(store.bank.kind == .investments
+                    ? "Choose which \(bankName) accounts CheapSkate can see."
+                    : "Choose which \(bankName) accounts CheapSkate can see. Expenses already imported stay.")
             }
         }
         .navigationTitle(bankName)
         .navigationBarTitleDisplayMode(.inline)
         .plaidLink(store: store.scope(state: \.bankLink, action: \.bankLink))
+    }
+
+    @ViewBuilder
+    private func accountToggles(_ account: BankAccount) -> some View {
+        Toggle("Spending", isOn: Binding(
+            get: { account.countsAsSpending },
+            set: { store.send(.spendingToggled(accountId: account.accountId, countsAsSpending: $0)) }
+        ))
+        .disabled(store.savingSpendingIds.contains(account.accountId))
+        Toggle("Cash Flow", isOn: Binding(
+            get: { account.tracksSubscriptions },
+            set: { store.send(.subscriptionsToggled(accountId: account.accountId, tracksSubscriptions: $0)) }
+        ))
+        .disabled(store.savingSubscriptionIds.contains(account.accountId))
     }
 
     @ViewBuilder

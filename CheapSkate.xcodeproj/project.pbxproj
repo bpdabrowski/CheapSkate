@@ -81,6 +81,7 @@
 		F2A1C0DE0000000000000017 /* BankLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000016 /* BankLinkView.swift */; };
 		F2A1C0DE000000000000001A /* BankLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000019 /* BankLinkTests.swift */; };
 		F2A1C0DE000000000000002E /* Bank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000002D /* Bank.swift */; };
+		F2A1C0DE000000000000004A /* Loan.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000049 /* Loan.swift */; };
 		F2A1C0DE0000000000000030 /* BanksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000002F /* BanksView.swift */; };
 		F2A1C0DE0000000000000034 /* BankDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000033 /* BankDetailView.swift */; };
 		F2A1C0DE0000000000000036 /* Subscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000035 /* Subscription.swift */; };
@@ -192,6 +193,7 @@
 		F2A1C0DE0000000000000016 /* BankLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000019 /* BankLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankLinkTests.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000002D /* Bank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bank.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000049 /* Loan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Loan.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000002F /* BanksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BanksView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000033 /* BankDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankDetailView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000035 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subscription.swift; sourceTree = "<group>"; };
@@ -485,6 +487,7 @@
 			isa = PBXGroup;
 			children = (
 				F2A1C0DE000000000000002D /* Bank.swift */,
+				F2A1C0DE0000000000000049 /* Loan.swift */,
 				F2A1C0DE0000000000000013 /* PlaidClient.swift */,
 				F2A1C0DE0000000000000035 /* Subscription.swift */,
 			);
@@ -839,6 +842,7 @@
 				F2A1C0DE0000000000000040 /* AddManualItemView.swift in Sources */,
 				F2A1C0DE0000000000000042 /* NetSummaryView.swift in Sources */,
 				F2A1C0DE000000000000002E /* Bank.swift in Sources */,
+				F2A1C0DE000000000000004A /* Loan.swift in Sources */,
 				F284F856295D653600EB7E7C /* APIHelpers.swift in Sources */,
 				F26C1E742CB3463D00C08E16 /* FullWidthButtonStyle.swift in Sources */,
 				F2872ACE2D0F8E7A0022730D /* BudgetStyleViewModifier.swift in Sources */,

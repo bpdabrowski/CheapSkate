@@ -24,7 +24,8 @@ struct Banks {
         case onAppear
         case refresh
         case banksResponse(TaskResult<[Bank]>)
-        case addBankButtonTapped
+        /// The + menu: a bank, or an investment account.
+        case addButtonTapped(Bank.Kind)
         case bankTapped(Bank)
         case bankLink(BankLink.Action)
         case addBank(PresentationAction<BankLink.Action>)
@@ -58,8 +59,8 @@ struct Banks {
                 // Keep any banks already on screen; only an empty screen shows the error.
                 state.loadFailed = true
                 return .none
-            case .addBankButtonTapped:
-                state.addBank = BankLink.State(isSheet: true)
+            case .addButtonTapped(let kind):
+                state.addBank = BankLink.State(isSheet: true, kind: kind)
                 return .none
             case .bankTapped(let bank):
                 state.detail = BankDetail.State(bank: bank)
@@ -95,12 +96,17 @@ struct BanksView: View {
                 .toolbar {
                     if store.banks?.isEmpty == false {
                         ToolbarItem(placement: .primaryAction) {
-                            Button {
-                                store.send(.addBankButtonTapped)
+                            Menu {
+                                Button("Bank or card", systemImage: "building.columns") {
+                                    store.send(.addButtonTapped(.bank))
+                                }
+                                Button("Investment account", systemImage: "chart.line.uptrend.xyaxis") {
+                                    store.send(.addButtonTapped(.investments))
+                                }
                             } label: {
                                 Image(systemName: "plus")
                             }
-                            .accessibilityLabel("Add bank")
+                            .accessibilityLabel("Add account")
                         }
                     }
                 }

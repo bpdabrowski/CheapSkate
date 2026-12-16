@@ -14,11 +14,13 @@ struct BankLinkTests {
         let store = TestStore(initialState: BankLink.State()) {
             BankLink()
         } withDependencies: {
-            $0.plaid.createLinkToken = { itemId in
+            $0.plaid.createLinkToken = { itemId, kind in
                 #expect(itemId == nil)
+                #expect(kind == .bank)
                 return "link-sandbox-token"
             }
-            $0.plaid.exchangePublicToken = { publicToken, institutionName in
+            $0.plaid.exchangePublicToken = { publicToken, institutionName, kind in
+                #expect(kind == .bank)
                 #expect(publicToken == "public-sandbox-token")
                 #expect(institutionName == "First Platypus Bank")
                 return PlaidSyncResult(upserted: 12, removed: 0)
@@ -46,12 +48,46 @@ struct BankLinkTests {
         await store.receive(\.delegate.bankLinked)
     }
 
+    @Test func connectingAnInvestmentAccountAsksForInvestments() async {
+        let store = TestStore(initialState: BankLink.State(isSheet: true, kind: .investments)) {
+            BankLink()
+        } withDependencies: {
+            $0.plaid.createLinkToken = { itemId, kind in
+                #expect(itemId == nil)
+                #expect(kind == .investments)
+                return "link-sandbox-token"
+            }
+            $0.plaid.exchangePublicToken = { _, institutionName, kind in
+                #expect(institutionName == "Fidelity")
+                #expect(kind == .investments)
+                return PlaidSyncResult(upserted: 0, removed: 0)
+            }
+        }
+
+        await store.send(.connectButtonTapped) {
+            $0.status = .loading
+        }
+        await store.receive(\.linkTokenResponse.success) {
+            $0.linkToken = "link-sandbox-token"
+            $0.status = .linking
+        }
+        await store.send(.linkSucceeded(publicToken: "public-sandbox-token", institutionName: "Fidelity")) {
+            $0.linkToken = nil
+            $0.status = .importing
+        }
+        await store.receive(\.exchangeResponse.success) {
+            $0.status = .linked(PlaidSyncResult(upserted: 0, removed: 0))
+        }
+        await store.receive(\.delegate.bankLinked)
+    }
+
     @Test func updateModeSyncsInsteadOfExchanging() async {
         let store = TestStore(initialState: BankLink.State(itemId: "item_chase")) {
             BankLink()
         } withDependencies: {
-            $0.plaid.createLinkToken = { itemId in
+            $0.plaid.createLinkToken = { itemId, kind in
                 #expect(itemId == "item_chase")
+                #expect(kind == .bank)
                 return "link-sandbox-update-token"
             }
             $0.plaid.updateBank = { itemId in
@@ -85,7 +121,7 @@ struct BankLinkTests {
         let store = TestStore(initialState: BankLink.State()) {
             BankLink()
         } withDependencies: {
-            $0.plaid.createLinkToken = { _ in throw NSError(domain: "functions", code: 13) }
+            $0.plaid.createLinkToken = { _, _ in throw NSError(domain: "functions", code: 13) }
         }
 
         await store.send(.connectButtonTapped) {
@@ -138,7 +174,7 @@ struct BankLinkTests {
         let store = TestStore(initialState: BankLink.State(status: .linking)) {
             BankLink()
         } withDependencies: {
-            $0.plaid.exchangePublicToken = { _, _ in throw NSError(domain: "functions", code: 13) }
+            $0.plaid.exchangePublicToken = { _, _, _ in throw NSError(domain: "functions", code: 13) }
         }
 
         await store.send(.linkSucceeded(publicToken: "public-sandbox-token", institutionName: nil)) {
