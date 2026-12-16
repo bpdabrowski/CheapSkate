@@ -23,6 +23,8 @@ struct Bank: Equatable, Decodable, Identifiable, Sendable {
     var accounts: [BankAccount]
     /// Plaid's error code when the bank couldn't be reached, e.g. ITEM_LOGIN_REQUIRED. Accounts are empty then.
     var errorCode: String?
+    /// The bank's logo from Plaid, a base64 PNG. Nil when Plaid has none for the bank.
+    var logo: String?
 
     var id: String { itemId }
 }

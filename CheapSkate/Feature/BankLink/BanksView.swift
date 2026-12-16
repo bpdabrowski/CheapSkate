@@ -6,7 +6,8 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// Banks, opened full screen from the settings menu: the connect screen until a bank is linked, then the linked banks and their accounts.
+/// Banks, opened full screen from the settings menu: the connect screen until a bank is linked, then a card for each
+/// linked bank. Tapping a card shows its accounts.
 @Reducer
 struct Banks {
     @ObservableState
@@ -126,23 +127,18 @@ struct BanksView: View {
     @ViewBuilder
     private var content: some View {
         if let banks = store.banks, !banks.isEmpty {
-            List {
-                ForEach(banks) { bank in
-                    Section(bank.institutionName ?? "Bank") {
-                        // Every row opens its bank, so tapping anywhere on Chase opens Chase.
-                        if let errorCode = bank.errorCode {
-                            bankRow(bank) {
-                                Label(errorMessage(errorCode), systemImage: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(.orange)
-                            }
+            ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(banks) { bank in
+                        Button {
+                            store.send(.bankTapped(bank))
+                        } label: {
+                            BankCard(bank: bank)
                         }
-                        ForEach(bank.accounts) { account in
-                            bankRow(bank) {
-                                AccountRow(account: account)
-                            }
-                        }
+                        .buttonStyle(.plain)
                     }
                 }
+                .padding(20)
             }
             .refreshable {
                 await store.send(.refresh).finish()
@@ -160,27 +156,84 @@ struct BanksView: View {
         }
     }
 
-    private func bankRow(_ bank: Bank, @ViewBuilder label: () -> some View) -> some View {
-        Button {
-            store.send(.bankTapped(bank))
-        } label: {
-            HStack {
-                label()
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
+}
+
+/// A linked bank's logo, name, and how many accounts it shares, styled like the other tabs' cards.
+private struct BankCard: View {
+    let bank: Bank
+
+    private var name: String { bank.institutionName ?? "Bank" }
+
+    private var caption: String {
+        switch bank.errorCode {
+        case "ITEM_LOGIN_REQUIRED": "Needs you to sign in again"
+        case .some: "Couldn't reach this bank right now"
+        case nil: bank.accounts.count == 1 ? "1 account" : "\(bank.accounts.count) accounts"
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens \(bank.institutionName ?? "this bank")")
     }
 
-    private func errorMessage(_ errorCode: String) -> String {
-        errorCode == "ITEM_LOGIN_REQUIRED"
-            ? "This bank needs you to sign in again."
-            : "Couldn't reach this bank right now."
+    private var logo: UIImage? {
+        bank.logo.flatMap { Data(base64Encoded: $0) }.flatMap(UIImage.init(data:))
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            icon
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.title3.bold())
+                    .foregroundColor(.black)
+                    .lineLimit(1)
+                if bank.errorCode != nil {
+                    Label(caption, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                } else {
+                    Text(caption)
+                        .font(.caption)
+                        .foregroundColor(.gray)
+                }
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(Color(.lightGray))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .foregroundColor(.white)
+                .shadow(color: Color(.lightGray), radius: 5, y: 5)
+        )
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(caption)")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The bank's logo when Plaid has one, or else a bank symbol.
+    @ViewBuilder
+    private var icon: some View {
+        if let logo {
+            Image(uiImage: logo)
+                .resizable()
+                .scaledToFit()
+                .padding(6)
+                .frame(width: 44, height: 44)
+                .background(Circle().foregroundColor(.white))
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Color(.systemGray5)))
+        } else {
+            Circle()
+                .foregroundColor(.mint)
+                .frame(width: 44, height: 44)
+                .overlay {
+                    Image(systemName: bank.kind == .investments ? "chart.line.uptrend.xyaxis" : "building.columns")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+        }
     }
 }
 
