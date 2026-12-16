@@ -177,21 +177,9 @@ struct BanksView: View {
 struct AccountRow: View {
     let account: BankAccount
 
-    private var symbol: String {
-        switch (account.type, account.subtype) {
-        case ("credit", _): "creditcard"
-        case ("loan", "mortgage"): "house"
-        case ("loan", "auto"): "car"
-        case ("loan", "student"): "graduationcap"
-        case ("loan", _): "doc.text"
-        case ("investment", _): "chart.line.uptrend.xyaxis"
-        default: "banknote"
-        }
-    }
-
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
+            Image(systemName: account.symbol)
                 .foregroundStyle(.mint)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {

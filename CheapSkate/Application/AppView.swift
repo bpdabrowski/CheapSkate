@@ -114,7 +114,8 @@ struct AppView: View {
     }
 }
 
-/// The signed-in app: spending on Expenses, recurring income and charges on Cash Flow, connected banks on Banks.
+/// The signed-in app: spending on Expenses, recurring income and charges on Cash Flow, balances on Net Worth,
+/// connected banks on Banks.
 @Reducer
 struct MainTabs {
     @ObservableState
@@ -124,12 +125,14 @@ struct MainTabs {
         var widgetNetBasis: NetBasis?
         var expense = Expense.State()
         var subscriptions = Subscriptions.State()
+        var netWorth = NetWorth.State()
         var banks = Banks.State()
     }
 
     enum Tab: Hashable {
         case expenses
         case cashFlow
+        case netWorth
         case banks
     }
 
@@ -138,6 +141,7 @@ struct MainTabs {
         case onAppear
         case expense(Expense.Action)
         case subscriptions(Subscriptions.Action)
+        case netWorth(NetWorth.Action)
         case banks(Banks.Action)
     }
 
@@ -150,6 +154,9 @@ struct MainTabs {
         }
         Scope(state: \.subscriptions, action: \.subscriptions) {
             Subscriptions()
+        }
+        Scope(state: \.netWorth, action: \.netWorth) {
+            NetWorth()
         }
         Scope(state: \.banks, action: \.banks) {
             Banks()
@@ -169,7 +176,7 @@ struct MainTabs {
             case .expense:
                 state.subscriptions.monthExpenses = state.expense.chartData
                 return .none
-            case .binding, .banks:
+            case .binding, .netWorth, .banks:
                 return .none
             }
         }
@@ -187,6 +194,9 @@ struct MainTabsView: View {
             SubscriptionsView(store: store.scope(state: \.subscriptions, action: \.subscriptions))
                 .tabItem { Label("Cash Flow", systemImage: "arrow.left.arrow.right") }
                 .tag(MainTabs.Tab.cashFlow)
+            NetWorthView(store: store.scope(state: \.netWorth, action: \.netWorth))
+                .tabItem { Label("Net Worth", systemImage: "dollarsign.circle") }
+                .tag(MainTabs.Tab.netWorth)
             BanksView(store: store.scope(state: \.banks, action: \.banks))
                 .tabItem { Label("Banks", systemImage: "building.columns") }
                 .tag(MainTabs.Tab.banks)

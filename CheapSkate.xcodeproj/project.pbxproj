@@ -85,6 +85,8 @@
 		F2A1C0DE0000000000000034 /* BankDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000033 /* BankDetailView.swift */; };
 		F2A1C0DE0000000000000036 /* Subscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000035 /* Subscription.swift */; };
 		F2A1C0DE0000000000000038 /* SubscriptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000037 /* SubscriptionsView.swift */; };
+		F2A1C0DE0000000000000044 /* NetWorthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000043 /* NetWorthView.swift */; };
+		F2A1C0DE0000000000000047 /* NetWorthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000046 /* NetWorthTests.swift */; };
 		F2A1C0DE000000000000003E /* StreamDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000003D /* StreamDetailView.swift */; };
 		F2A1C0DE0000000000000040 /* AddManualItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE000000000000003F /* AddManualItemView.swift */; };
 		F2A1C0DE0000000000000042 /* NetSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A1C0DE0000000000000041 /* NetSummaryView.swift */; };
@@ -194,6 +196,8 @@
 		F2A1C0DE0000000000000033 /* BankDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankDetailView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000035 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subscription.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000037 /* SubscriptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionsView.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000043 /* NetWorthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetWorthView.swift; sourceTree = "<group>"; };
+		F2A1C0DE0000000000000046 /* NetWorthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetWorthTests.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000003D /* StreamDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamDetailView.swift; sourceTree = "<group>"; };
 		F2A1C0DE000000000000003F /* AddManualItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddManualItemView.swift; sourceTree = "<group>"; };
 		F2A1C0DE0000000000000041 /* NetSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSummaryView.swift; sourceTree = "<group>"; };
@@ -331,6 +335,7 @@
 				F2D7FB462CC74DDD00E2FD6C /* Onboarding */,
 				F2A1C0DE0000000000000018 /* BankLink */,
 				F2A1C0DE0000000000000039 /* Subscriptions */,
+				F2A1C0DE0000000000000045 /* NetWorth */,
 				F2F8591D29983B92004F4F96 /* Auth */,
 				F21973A2296ABB1900EB8C62 /* Expense */,
 			);
@@ -394,6 +399,7 @@
 				F26C1E802CBAF9C700C08E16 /* Auth */,
 				F2A1C0DE000000000000001B /* BankLink */,
 				F2A1C0DE000000000000003C /* Subscriptions */,
+				F2A1C0DE0000000000000048 /* NetWorth */,
 				F27CE0E92C445DBC007B4C1E /* Expense */,
 			);
 			path = Feature;
@@ -513,6 +519,22 @@
 				F2A1C0DE0000000000000041 /* NetSummaryView.swift */,
 			);
 			path = Subscriptions;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE0000000000000045 /* NetWorth */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000043 /* NetWorthView.swift */,
+			);
+			path = NetWorth;
+			sourceTree = "<group>";
+		};
+		F2A1C0DE0000000000000048 /* NetWorth */ = {
+			isa = PBXGroup;
+			children = (
+				F2A1C0DE0000000000000046 /* NetWorthTests.swift */,
+			);
+			path = NetWorth;
 			sourceTree = "<group>";
 		};
 		F2A1C0DE000000000000003C /* Subscriptions */ = {
@@ -763,6 +785,7 @@
 				F2A1C0DE000000000000001A /* BankLinkTests.swift in Sources */,
 				F2A1C0DE0000000000000032 /* BanksTests.swift in Sources */,
 				F2A1C0DE000000000000003B /* SubscriptionsTests.swift in Sources */,
+				F2A1C0DE0000000000000047 /* NetWorthTests.swift in Sources */,
 				F26C1E822CBAF9DE00C08E16 /* LoginReducerTests.swift in Sources */,
 				F26C1E862CBB020200C08E16 /* RegisterReducerTests.swift in Sources */,
 			);
@@ -811,6 +834,7 @@
 				F2A1C0DE0000000000000034 /* BankDetailView.swift in Sources */,
 				F2A1C0DE0000000000000036 /* Subscription.swift in Sources */,
 				F2A1C0DE0000000000000038 /* SubscriptionsView.swift in Sources */,
+				F2A1C0DE0000000000000044 /* NetWorthView.swift in Sources */,
 				F2A1C0DE000000000000003E /* StreamDetailView.swift in Sources */,
 				F2A1C0DE0000000000000040 /* AddManualItemView.swift in Sources */,
 				F2A1C0DE0000000000000042 /* NetSummaryView.swift in Sources */,

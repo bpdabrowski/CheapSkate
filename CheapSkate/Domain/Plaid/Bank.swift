@@ -27,10 +27,28 @@ struct BankAccount: Equatable, Decodable, Identifiable, Sendable {
     /// Plaid account type: depository, credit, loan, investment, or other.
     var type: String
     var subtype: String?
+    /// Plaid's latest balance. For bank and investment accounts it's what the account holds; for credit cards and
+    /// loans it's what's owed, e.g. what's left on a mortgage. Nil when the bank doesn't report one.
+    var balance: Double?
     /// Whether its transactions become expenses. By default only credit cards do.
     var countsAsSpending = false
     /// Whether its recurring charges show in Subs. By default credit cards and bank accounts do.
     var tracksSubscriptions = false
 
     var id: String { accountId }
+
+    /// Credit cards and loans count against net worth; everything else counts toward it.
+    var isDebt: Bool { type == "credit" || type == "loan" }
+
+    var symbol: String {
+        switch (type, subtype) {
+        case ("credit", _): "creditcard"
+        case ("loan", "mortgage"): "house"
+        case ("loan", "auto"): "car"
+        case ("loan", "student"): "graduationcap"
+        case ("loan", _): "doc.text"
+        case ("investment", _): "chart.line.uptrend.xyaxis"
+        default: "banknote"
+        }
+    }
 }
