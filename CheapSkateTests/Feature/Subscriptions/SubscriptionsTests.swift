@@ -186,7 +186,7 @@ struct SubscriptionsTests {
     }
 
     // Loads Subs through MainTabs, so it lives in this serialized suite with the other tests that load.
-    @Test func homeGetsSubsAndSubsGetsHomeExpenses() async {
+    @Test func widgetGetsSubsAndSubsGetsHomeExpenses() async {
         let savedBasis = LockIsolated<NetBasis?>(nil)
         let result = SubscriptionsResult(subscriptions: [subscription("Spotify", amount: 18.99)], bills: [], income: [], unavailableBanks: [])
         let coffee = ExpenseData(category: .food, amount: 6.25, date: Date().timeIntervalSince1970, remoteId: "plaid_coffee")
@@ -201,7 +201,6 @@ struct SubscriptionsTests {
 
         await store.send(.onAppear)
         await store.receive(\.subscriptions.response.success)
-        #expect(store.state.expense.recurring == result)
         // The widget gets Net's recurring part: no income or bills, minus the $18.99 subscription.
         await store.finish()
         #expect(savedBasis.value == NetBasis(recurring: -18.99, alreadyCounted: []))

@@ -161,14 +161,13 @@ struct MainTabs {
         Scope(state: \.banks, action: \.banks) {
             Banks()
         }
-        // The Expenses tab's Net card needs Cash Flow's recurring list, and Cash Flow's needs the expenses, so each gets a copy.
+        // Cash Flow's Net card needs the expenses, so it gets a copy, and the widget's Net needs Cash Flow's recurring list.
         Reduce { state, action in
             switch action {
             case .onAppear:
-                // Load Cash Flow now so the Expenses tab's Net card fills in without visiting Cash Flow first.
+                // Load Cash Flow now so the widget's Net is current without visiting Cash Flow first.
                 return .send(.subscriptions(.refresh))
             case .subscriptions:
-                state.expense.recurring = state.subscriptions.result
                 let basis = state.subscriptions.result.map(NetBasis.init(recurring:))
                 guard basis != state.widgetNetBasis else { return .none }
                 state.widgetNetBasis = basis

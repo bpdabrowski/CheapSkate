@@ -19,8 +19,6 @@ struct Expense {
     @ObservableState
     struct State: Equatable {
         var chartData: [ExpenseData] = []
-        /// Recurring income, bills, and subscriptions from Subs, for the Net card. Nil until Subs first loads.
-        var recurring: SubscriptionsResult?
         var expenseChart: ExpenseChart.State = .init(chartData: [])
         var expenseSummary: ExpenseSummary.State = .init()
         @Presents var destination: Destination.State?
@@ -172,12 +170,6 @@ struct ExpenseView: View {
                     // The top bar stays put while everything below it scrolls.
                     ScrollView {
                         VStack(alignment: .center, spacing: 4.0) {
-                            if let recurring = store.recurring {
-                                NetCard(summary: NetSummary(recurring: recurring, monthExpenses: store.chartData))
-                                    .padding(.horizontal)
-                                    .padding(.top)
-                            }
-
                             ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
                                 .padding()
 
