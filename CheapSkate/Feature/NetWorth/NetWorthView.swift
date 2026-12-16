@@ -216,7 +216,7 @@ struct NetWorth {
             case .binding:
                 return .none
             case .onAppear, .refresh:
-                // Reloads on every visit so a bank linked on the Banks tab shows up here.
+                // Reloads on every visit so a newly linked bank shows up here.
                 state.loadFailed = false
                 return .run { send in
                     await send(.accountsResponse(TaskResult {
@@ -263,6 +263,7 @@ struct NetWorthView: View {
             content
                 .navigationTitle("Net Worth")
                 .navigationBarTitleDisplayMode(.inline)
+                .settingsMenu()
                 .navigationDestination(item: $store.openGroup) { group in
                     NetWorthGroupView(store: store, group: group)
                 }
@@ -280,7 +281,7 @@ struct NetWorthView: View {
                     NetWorthCard(summary: summary)
                     if !summary.unavailableBanks.isEmpty {
                         Label(
-                            "Couldn't reach \(summary.unavailableBanks.formatted(.list(type: .and))), so their accounts aren't counted. Check the Banks tab.",
+                            "Couldn't reach \(summary.unavailableBanks.formatted(.list(type: .and))), so their accounts aren't counted. Check Settings > Banks.",
                             systemImage: "exclamationmark.triangle.fill"
                         )
                         .foregroundStyle(.orange)
@@ -304,7 +305,7 @@ struct NetWorthView: View {
             ContentUnavailableView(
                 "No balances yet",
                 systemImage: "building.columns",
-                description: Text("Link a bank on the Banks tab to see your net worth.")
+                description: Text("Link a bank in Settings > Banks to see your net worth.")
             )
         } else if store.loadFailed {
             VStack(spacing: 12) {

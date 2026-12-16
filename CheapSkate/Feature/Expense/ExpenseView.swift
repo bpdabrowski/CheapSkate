@@ -66,7 +66,8 @@ struct Expense {
         case appBecameActive
         case observeExpenses
         case expensesUpdated([ExpenseData])
-        case logoutButtonTapped
+        /// Stops listening and clears what's saved for this user, e.g. the widget.
+        case signedOut
         case expenseChart(ExpenseChart.Action)
         case expenseSummary(ExpenseSummary.Action)
         case destination(PresentationAction<Destination.Action>)
@@ -112,7 +113,7 @@ struct Expense {
             case .expensesUpdated(let expenses):
                 state.setExpenses(expenses)
                 return updateWidget(state.chartData)
-            case .logoutButtonTapped:
+            case .signedOut:
                 return .merge(
                     .cancel(id: CancelID.expenses),
                     .run { _ in await push.unregister() },
@@ -150,40 +151,31 @@ struct ExpenseView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
+            ScrollView {
                 VStack(alignment: .center, spacing: 4.0) {
-                    HStack {
-                        ZStack {
-                            Image("roller-skate")
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(width: 34, height: 34)
-                                .frame(maxWidth: .infinity)
-                            Button(action: { store.send(.logoutButtonTapped) }) {
-                              Image(systemName: "rectangle.portrait.and.arrow.right")
-                            }.frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                    }
-                    .padding(.bottom, 10)
-                    .padding(.horizontal, 20)
+                    ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
+                        .padding()
 
-                    // The top bar stays put while everything below it scrolls.
-                    ScrollView {
-                        VStack(alignment: .center, spacing: 4.0) {
-                            ExpenseChartView(store: store.scope(state: \.expenseChart, action: \.expenseChart))
-                                .padding()
+                    ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
+                    ExpenseCardCarousel(expenses: store.recentExpenses)
 
-                            ExpenseSummaryView(store: store.scope(state: \.expenseSummary, action: \.expenseSummary))
-                            ExpenseCardCarousel(expenses: store.recentExpenses)
-
-                            if !store.topMerchants.isEmpty {
-                                TopMerchantsCard(merchants: store.topMerchants, shareOfMonth: store.topMerchantsShare)
-                                    .padding()
-                            }
-                        }
+                    if !store.topMerchants.isEmpty {
+                        TopMerchantsCard(merchants: store.topMerchants, shareOfMonth: store.topMerchantsShare)
+                            .padding()
                     }
                 }
             }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Image("roller-skate")
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: 34, height: 34)
+                        .accessibilityLabel("CheapSkate")
+                }
+            }
+            .settingsMenu()
             .navigationDestination(item: $store.scope(state: \.destination?.expenseHistory, action: \.destination.expenseHistory)) { store in
                 ExpenseHistoryView(store: store)
             }

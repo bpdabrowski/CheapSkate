@@ -68,7 +68,7 @@ struct AppReducer {
                 
                 state.main = .init()
                 return .none
-            case .main(.expense(.logoutButtonTapped)):
+            case .main(.signOutTapped):
                 auth.signOut()
                 state.login = .init()
                 return .none
@@ -114,13 +114,14 @@ struct AppView: View {
     }
 }
 
-/// The signed-in app: spending on Expenses, recurring income and charges on Cash Flow, balances on Net Worth,
-/// connected banks on Banks.
+/// The signed-in app: spending on Expenses, recurring income and charges on Cash Flow, and balances on Net Worth.
+/// Each tab's settings menu opens the connected banks full screen and signs out.
 @Reducer
 struct MainTabs {
     @ObservableState
     struct State: Equatable {
         var selectedTab: Tab = .expenses
+        var showsBanks = false
         /// What the widget last got for Net, so it's only redrawn when Net's recurring part changes.
         var widgetNetBasis: NetBasis?
         var expense = Expense.State()
@@ -133,12 +134,13 @@ struct MainTabs {
         case expenses
         case cashFlow
         case netWorth
-        case banks
     }
 
     enum Action: BindableAction {
         case binding(BindingAction<State>)
         case onAppear
+        case banksButtonTapped
+        case signOutTapped
         case expense(Expense.Action)
         case subscriptions(Subscriptions.Action)
         case netWorth(NetWorth.Action)
@@ -167,6 +169,14 @@ struct MainTabs {
             case .onAppear:
                 // Load Cash Flow now so the widget's Net is current without visiting Cash Flow first.
                 return .send(.subscriptions(.refresh))
+            case .banksButtonTapped:
+                state.showsBanks = true
+                return .none
+            case .binding(\.showsBanks) where !state.showsBanks:
+                // A bank linked or changed in Banks shows up on the tabs without pulling to refresh.
+                return .merge(.send(.subscriptions(.refresh)), .send(.netWorth(.refresh)))
+            case .signOutTapped:
+                return .send(.expense(.signedOut))
             case .subscriptions:
                 let basis = state.subscriptions.result.map(NetBasis.init(recurring:))
                 guard basis != state.widgetNetBasis else { return .none }
@@ -196,12 +206,52 @@ struct MainTabsView: View {
             NetWorthView(store: store.scope(state: \.netWorth, action: \.netWorth))
                 .tabItem { Label("Net Worth", systemImage: "dollarsign.circle") }
                 .tag(MainTabs.Tab.netWorth)
+        }
+        .environment(\.settingsActions, SettingsActions(
+            showBanks: { store.send(.banksButtonTapped) },
+            signOut: { store.send(.signOutTapped) }
+        ))
+        .fullScreenCover(isPresented: $store.showsBanks) {
             BanksView(store: store.scope(state: \.banks, action: \.banks))
-                .tabItem { Label("Banks", systemImage: "building.columns") }
-                .tag(MainTabs.Tab.banks)
         }
         .onAppear {
             store.send(.onAppear)
+        }
+    }
+}
+
+/// What each tab's settings menu does. MainTabsView supplies it, so the tabs don't need to know about Banks or signing out.
+struct SettingsActions {
+    var showBanks: @MainActor () -> Void = {}
+    var signOut: @MainActor () -> Void = {}
+}
+
+extension EnvironmentValues {
+    @Entry var settingsActions = SettingsActions()
+}
+
+/// The gear on each tab, with the connected banks and Sign out.
+struct SettingsMenu: View {
+    @Environment(\.settingsActions) private var actions
+
+    var body: some View {
+        Menu {
+            Button("Banks", systemImage: "building.columns") { actions.showBanks() }
+            Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { actions.signOut() }
+        } label: {
+            Image(systemName: "gearshape")
+        }
+        .accessibilityLabel("Settings")
+    }
+}
+
+extension View {
+    /// Puts the settings menu at the top right of a tab's navigation bar.
+    func settingsMenu() -> some View {
+        toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                SettingsMenu()
+            }
         }
     }
 }

@@ -208,6 +208,49 @@ struct SubscriptionsTests {
         await store.send(.expense(.expensesUpdated([coffee])))
         #expect(store.state.subscriptions.monthExpenses == [coffee])
     }
+
+    @Test func closingBanksReloadsCashFlowAndNetWorth() async {
+        let loads = LockIsolated<[String]>([])
+        let store = TestStore(initialState: MainTabs.State()) {
+            MainTabs()
+        } withDependencies: {
+            $0.plaid.listSubscriptions = {
+                loads.withValue { $0.append("cash flow") }
+                return SubscriptionsResult(subscriptions: [], bills: [], income: [], unavailableBanks: [])
+            }
+            $0.plaid.listBanks = {
+                loads.withValue { $0.append("net worth") }
+                return []
+            }
+            $0.plaid.listLoans = { [] }
+            $0.plaid.listHomes = { [] }
+            $0.widget.updateNet = { _ in }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.banksButtonTapped) {
+            $0.showsBanks = true
+        }
+        await store.send(.binding(.set(\.showsBanks, false)))
+        await store.finish()
+        #expect(Set(loads.value) == ["cash flow", "net worth"])
+    }
+
+    @Test func signingOutStopsExpenses() async {
+        let widgetCleared = LockIsolated(false)
+        let store = TestStore(initialState: MainTabs.State()) {
+            MainTabs()
+        } withDependencies: {
+            $0.push.unregister = {}
+            $0.widget.clear = { widgetCleared.setValue(true) }
+        }
+        store.exhaustivity = .off
+
+        await store.send(.signOutTapped)
+        await store.receive(\.expense.signedOut)
+        await store.finish()
+        #expect(widgetCleared.value)
+    }
 }
 
 @MainActor

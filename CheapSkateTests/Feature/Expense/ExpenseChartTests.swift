@@ -186,7 +186,7 @@ struct ExpenseRefreshTests {
             $0.expenseChart = .init(chartData: [food])
             $0.expenseSummary = .init(chartData: [food])
         }
-        await store.send(.logoutButtonTapped)
+        await store.send(.signedOut)
         await store.finish()
         #expect(stopped.value)
         #expect(unregisteredFromPush.value)

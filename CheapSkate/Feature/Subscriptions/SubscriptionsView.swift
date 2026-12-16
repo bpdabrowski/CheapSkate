@@ -211,11 +211,11 @@ extension Subscriptions.Group {
     var emptyText: String {
         switch self {
         case .income:
-            "No recurring income in the last 3 months. Turn on Cash Flow for the account your pay goes into in the Banks tab."
+            "No recurring income in the last 3 months. Turn on Cash Flow for the account your pay goes into in Settings > Banks."
         case .subscriptions:
-            "No subscriptions in the last 3 months. Turn on Cash Flow for an account in the Banks tab to track it here."
+            "No subscriptions in the last 3 months. Turn on Cash Flow for an account in Settings > Banks to track it here."
         case .bills:
-            "No bills in the last 3 months. Turn on Cash Flow for the account you pay bills from in the Banks tab."
+            "No bills in the last 3 months. Turn on Cash Flow for the account you pay bills from in Settings > Banks."
         }
     }
 
@@ -239,6 +239,7 @@ struct SubscriptionsView: View {
                 .navigationDestination(item: $store.openGroup) { group in
                     SubscriptionGroupView(store: store, group: group)
                 }
+                .settingsMenu()
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -266,7 +267,7 @@ struct SubscriptionsView: View {
                     NetCard(summary: NetSummary(recurring: result, monthExpenses: store.monthExpenses))
                     ForEach(result.unavailableBanks, id: \.itemId) { bank in
                         Label(
-                            "Couldn't load \(bank.institutionName ?? "a bank"). Check it in the Banks tab.",
+                            "Couldn't load \(bank.institutionName ?? "a bank"). Check it in Settings > Banks.",
                             systemImage: "exclamationmark.triangle.fill"
                         )
                         .foregroundStyle(.orange)

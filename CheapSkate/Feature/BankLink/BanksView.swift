@@ -6,7 +6,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// The Banks tab: the connect screen until a bank is linked, then the linked banks and their accounts.
+/// Banks, opened full screen from the settings menu: the connect screen until a bank is linked, then the linked banks and their accounts.
 @Reducer
 struct Banks {
     @ObservableState
@@ -84,6 +84,7 @@ struct Banks {
 
 struct BanksView: View {
     @Bindable var store: StoreOf<Banks>
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -94,6 +95,9 @@ struct BanksView: View {
                     BankDetailView(store: store)
                 }
                 .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { dismiss() }
+                    }
                     if store.banks?.isEmpty == false {
                         ToolbarItem(placement: .primaryAction) {
                             Menu {
